@@ -137,7 +137,7 @@ $("addRecord").onclick=()=>form(m);$("moduleContent").querySelectorAll("[data-ap
    return;
   }
   const cols=rows.length?Object.keys(rows[0]).filter(k=>!["id","created_at","updated_at","created_by","submitted_by","payload","report_data"].includes(k)).slice(0,5):[];
-  const canEdit=["projects","fundraising","operations"].includes(m.id);const t=rows.length?'<div class="tablewrap"><table><thead><tr>'+cols.map(k=>'<th>'+esc(k.replaceAll("_"," "))+'</th>').join("")+(canEdit?'<th>Actions</th>':'')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+cols.map(k=>'<td>'+esc(typeof r[k]==="object"?JSON.stringify(r[k]):r[k])+'</td>').join("")+(canEdit?'<td><button class="btn outline" data-edit-record="'+esc(r.id)+'">Edit</button></td>':'')+'</tr>').join("")+'</tbody></table></div>':'<div class="empty">No records yet.</div>';
+  const canEdit=["projects","fundraising","operations"].includes(m.id);const t=rows.length?'<div class="tablewrap"><table><thead><tr>'+(canEdit?'<th>Actions</th>':"")+cols.map(k=>'<th>'+esc(k.replaceAll("_"," "))+'</th>').join("")+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+(canEdit?'<td><button class="btn outline" data-edit-record="'+esc(r.id)+'">Edit</button></td>':"")+cols.map(k=>'<td>'+esc(typeof r[k]==="object"?JSON.stringify(r[k]):r[k])+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>':'<div class="empty">No records yet.</div>';
   $("moduleContent").innerHTML=(add?'<div class="toolbar"><button id="addRecord" class="btn primary">Add new record</button></div>':"")+t;
   if(add)$("addRecord").onclick=()=>form(m);
   if(canEdit)$("moduleContent").querySelectorAll("[data-edit-record]").forEach(b=>b.onclick=()=>form(m,allRows.find(r=>r.id===b.dataset.editRecord)));
