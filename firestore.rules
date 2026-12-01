@@ -6,7 +6,7 @@ service cloud.firestore {
   function p(){return get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data;}
   function active(){return hasProfile() && p().active == true;}
   function roleIn(roles){return active() && p().role in roles;}
-  function ed(){return roleIn(['executive_director','deputy_executive_director','deputy_executive_director']);}
+  function ed(){return roleIn(['executive_director','deputy_executive_director']);}
   function moduleAccess(key){return active() && (p().role in ['executive_director','deputy_executive_director'] || (p().keys().hasAny(['access_modules']) && p().access_modules is list && p().access_modules.hasAny([key])));}
   match /profiles/{uid}{
    allow read:if signedIn()&&(request.auth.uid==uid||ed());
