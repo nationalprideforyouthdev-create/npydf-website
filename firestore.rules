@@ -17,7 +17,7 @@ service cloud.firestore {
     && request.resource.data.role in ['executive_director','secretary','treasurer','project_lead','staff']
     && request.resource.data.active is bool
     && request.resource.data.access_modules is list
-    && request.resource.data.access_modules.hasOnly(['project_management','fundraising','operations','hr_management','communication_management','partnership_management','youth_coordinator'])
+    && request.resource.data.access_modules.hasOnly(['project_management','fundraising','operations','hr_management','communication_management','partnership_management','youth_coordinator','hr_payroll_access'])
     && request.resource.data.updated_at==request.time;
   }
   match /applications/{id}{allow read:if roleIn(['executive_director','secretary','project_lead']);allow create:if roleIn(['executive_director','secretary','project_lead']);allow update:if roleIn(['executive_director','secretary']);allow delete:if ed();}
@@ -33,6 +33,8 @@ service cloud.firestore {
   match /communication_records/{id}{allow read:if moduleAccess('communication_management');allow create:if moduleAccess('communication_management')&&request.resource.data.created_by==request.auth.uid;allow update:if moduleAccess('communication_management')&&resource.data.created_by==request.auth.uid&&request.resource.data.created_by==request.auth.uid;allow delete:if ed();}
   match /partnership_records/{id}{allow read:if moduleAccess('partnership_management');allow create:if moduleAccess('partnership_management')&&request.resource.data.created_by==request.auth.uid;allow update:if moduleAccess('partnership_management')&&resource.data.created_by==request.auth.uid&&request.resource.data.created_by==request.auth.uid;allow delete:if ed();}
   match /youth_coordinator_records/{id}{allow read:if moduleAccess('youth_coordinator');allow create:if moduleAccess('youth_coordinator')&&request.resource.data.created_by==request.auth.uid;allow update:if moduleAccess('youth_coordinator')&&resource.data.created_by==request.auth.uid&&request.resource.data.created_by==request.auth.uid;allow delete:if ed();}
+  match /hr_contracts/{id}{allow read:if moduleAccess('hr_management');allow create:if moduleAccess('hr_management')&&request.resource.data.created_by==request.auth.uid;allow update:if moduleAccess('hr_management')&&resource.data.created_by==request.auth.uid&&request.resource.data.created_by==request.auth.uid;allow delete:if ed();}
+  match /payroll_records/{id}{allow read:if moduleAccess('hr_management')&&moduleAccess('hr_payroll_access');allow create:if moduleAccess('hr_management')&&moduleAccess('hr_payroll_access')&&request.resource.data.created_by==request.auth.uid;allow update:if moduleAccess('hr_management')&&moduleAccess('hr_payroll_access')&&resource.data.created_by==request.auth.uid&&request.resource.data.created_by==request.auth.uid;allow delete:if ed();}
   match /{document=**}{allow read,write:if false;}
  }
 }
