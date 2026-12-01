@@ -1,0 +1,22 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /inbox/{messageId}/{fileName} {
+      function message() {
+        return firestore.get(/databases/(default)/documents/inbox_messages/$(messageId)).data;
+      }
+      function isParticipant() {
+        return request.auth != null
+          && (message().sender_uid == request.auth.uid
+            || message().recipient_email == request.auth.token.email);
+      }
+      allow read: if isParticipant();
+      allow create: if request.auth != null
+        && message().sender_uid == request.auth.uid
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType.matches('(image/.*|application/pdf|text/plain|application/msword|application/vnd.openxmlformats-officedocument\\..*)');
+      allow update: if false;
+      allow delete: if request.auth != null && message().sender_uid == request.auth.uid;
+    }
+  }
+}
