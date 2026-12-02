@@ -181,68 +181,94 @@ async function saveApplicationReview(id){
 async function downloadRecordPDF(module,data,fieldDefs=[]){
  const {jsPDF}=await import("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm");
  const pdf=new jsPDF({unit:"mm",format:"a4",compress:true});
- const W=210,H=297,left=18,right=18,usable=W-left-right;
- const green=[7,91,48],gold=[245,197,24],ink=[31,43,35],muted=[103,116,107],pale=[241,246,242],line=[218,228,220];
- const now=new Date(),dateText=now.toLocaleString(),slug=String(module.id||"record").replace(/[^a-z0-9_-]/gi,"_").toUpperCase();
+ const W=210,H=297,left=14,right=14,usable=W-left-right;
+ const navy=[20,54,120],blue=[34,75,145],paleBlue=[238,242,250],ink=[42,48,58],muted=[112,119,132],panel=[248,249,251],line=[224,228,235],gold=[245,197,24];
+ const now=new Date(),dateText=now.toLocaleDateString("en-GB",{day:"2-digit",month:"long",year:"numeric"}),slug=String(module.id||"record").replace(/[^a-z0-9_-]/gi,"_").toUpperCase();
  const ref="NPYDF-"+slug.slice(0,8)+"-"+now.toISOString().replace(/[-:T.Z]/g,"").slice(0,12);
- let y=48;
- const setText=(color)=>pdf.setTextColor(...color);
+ let y=43,page=1;
+ const setText=c=>pdf.setTextColor(...c);
  const header=()=>{
-  pdf.setFillColor(...green);pdf.rect(0,0,W,35,"F");
-  pdf.setFillColor(...gold);pdf.circle(left+7,16,7,"F");
-  pdf.setTextColor(...green);pdf.setFont("helvetica","bold");pdf.setFontSize(10);pdf.text("N",left+7,19,{align:"center"});
-  pdf.setTextColor(255,255,255);pdf.setFont("helvetica","bold");pdf.setFontSize(15);pdf.text("NPYDF CHIPATA",left+18,13);
-  pdf.setFont("helvetica","normal");pdf.setFontSize(8.5);pdf.text("National Pride for Youth Development Foundation",left+18,20);
-  pdf.setTextColor(...gold);pdf.setFontSize(8);pdf.text("Building a pride of empowered youths. one youth at a time",left+18,27);
-  pdf.setDrawColor(...gold);pdf.setLineWidth(.8);pdf.line(left,35,W-right,35);
+  pdf.setFillColor(...navy);pdf.rect(0,0,W,30,"F");
+  pdf.setFillColor(...gold);pdf.rect(0,30,W,1.6,"F");
+  pdf.setTextColor(255,255,255);pdf.setFont("helvetica","bold");pdf.setFontSize(12.5);pdf.text("NATIONAL PRIDE FOR YOUTH DEVELOPMENT FOUNDATION",left,10);
+  pdf.setFont("helvetica","normal");pdf.setFontSize(7.5);
+  pdf.text("Kasenengwa District, Eastern Province, Republic of Zambia",left,17);
+  pdf.text("Registered with the National Youth Development Council – NYDC 0008509",left,22);
+  pdf.text("nationalprideforyouthdev@gmail.com  •  +260 770 641 867",left,27);
+ };
+ const section=label=>{
+  if(y>260)newPage();
+  pdf.setFillColor(...paleBlue);pdf.rect(left,y,usable,8,"F");
+  pdf.setFont("helvetica","bold");pdf.setFontSize(8.5);setText(navy);
+  pdf.text(String(label).toUpperCase(),left+3,y+5.3);y+=13;
  };
  const footer=()=>{
   const pages=pdf.getNumberOfPages();
   for(let p=1;p<=pages;p++){
    pdf.setPage(p);pdf.setDrawColor(...line);pdf.setLineWidth(.3);pdf.line(left,282,W-right,282);
-   pdf.setFont("helvetica","normal");pdf.setFontSize(7.5);setText(muted);
-   pdf.text("NPYDF • Chipata, Zambia • Official administrative document",left,288);
-   pdf.text("Page "+p+" of "+pages,W-right,288,{align:"right"});
+   pdf.setFont("helvetica","normal");pdf.setFontSize(7);setText(muted);
+   pdf.text("NPYDF • "+String(module.label||"Official document")+" • "+ref,left,287);
+   pdf.text("Generated "+dateText,W-right,287,{align:"right"});
+   pdf.setFont("helvetica","bold");pdf.setTextColor(...navy);pdf.text("Pride in Youth, Pride in Zambia",left,292);
+   pdf.setFont("helvetica","normal");setText(muted);pdf.text("Page "+p+" of "+pages,W-right,292,{align:"right"});
   }
  };
- const newPage=()=>{pdf.addPage();header();y=47;};
+ function newPage(){pdf.addPage();page++;header();y=39;}
  header();
- pdf.setFont("helvetica","bold");pdf.setFontSize(15);setText(ink);
- const title=String(module.label||"Record")+" Record";
- pdf.text(pdf.splitTextToSize(title,usable),left,y);y+=9;
- pdf.setFont("helvetica","normal");pdf.setFontSize(8.5);setText(muted);
- pdf.text("DOCUMENT REFERENCE  "+ref,left,y);
- pdf.text("GENERATED  "+dateText,W-right,y,{align:"right"});y+=7;
- pdf.setDrawColor(...line);pdf.setLineWidth(.35);pdf.line(left,y,W-right,y);y+=7;
+ const title=String(module.label||"Administrative")+" Document";
+ pdf.setFont("helvetica","bold");pdf.setFontSize(16);setText(navy);
+ pdf.text(pdf.splitTextToSize(title,usable-48),left,40);
+ pdf.setFont("helvetica","normal");pdf.setFontSize(8);setText(muted);
+ pdf.text("Ref "+ref,W-right,40,{align:"right"});
+ pdf.setDrawColor(...line);pdf.line(left,44,W-right,44);y=51;
  const defs=fieldDefs.length?fieldDefs:Object.keys(data).map(k=>[k,k.replaceAll("_"," ").replace(/\\b\\w/g,x=>x.toUpperCase())]);
- let row=0;
- for(const [key,label] of defs){
-  if(!Object.prototype.hasOwnProperty.call(data,key))continue;
-  let value=data[key];
-  if(value===null||value===undefined||String(value).trim()==="")value="—";
+ const rows=defs.filter(([key])=>Object.prototype.hasOwnProperty.call(data,key)).map(([key,label])=>{
+  let value=data[key];if(value===null||value===undefined||String(value).trim()==="")value="—";
   if(value instanceof Date)value=value.toLocaleDateString();
   if(typeof value==="object")value=JSON.stringify(value);
-  const labelText=String(label||key),valueLines=pdf.splitTextToSize(String(value),usable-6);
-  const labelLines=pdf.splitTextToSize(labelText,usable-6);
-  const blockH=Math.max(13,5+labelLines.length*3.8+valueLines.length*4.5);
+  return {label:String(label||key),value:String(value)};
+ });
+ section("Record information");
+ const colGap=8,colW=(usable-colGap)/2;
+ for(let i=0;i<rows.length;i+=2){
+  const pair=rows.slice(i,i+2);
+  const heights=pair.map(r=>Math.max(14,pdf.splitTextToSize(r.value,colW-8).length*4+9));
+  const blockH=Math.max(...heights);
   if(y+blockH>265)newPage();
-  if(row%2===0){pdf.setFillColor(...pale);pdf.roundedRect(left,y-3,usable,blockH,1.5,1.5,"F")}
-  pdf.setFont("helvetica","bold");pdf.setFontSize(8);setText(green);
-  pdf.text(labelLines,left+3,y+2);
-  pdf.setFont("helvetica","normal");pdf.setFontSize(9);setText(ink);
-  pdf.text(valueLines,left+3,y+2+labelLines.length*3.8+2);
-  y+=blockH+2;row++;
+  pdf.setFillColor(...panel);pdf.setDrawColor(...line);pdf.roundedRect(left,y,usable,blockH,1,1,"FD");
+  pair.forEach((r,j)=>{
+   const x=left+j*(colW+colGap);
+   pdf.setFont("helvetica","normal");pdf.setFontSize(7);setText(muted);
+   pdf.text(pdf.splitTextToSize(r.label.toUpperCase(),colW-8),x+4,y+4.5);
+   pdf.setFont("helvetica","bold");pdf.setFontSize(8.5);setText(ink);
+   pdf.text(pdf.splitTextToSize(r.value,colW-8),x+4,y+9);
+  });
+  y+=blockH+2;
  }
- if(y>245)newPage();else y+=8;
- pdf.setDrawColor(...line);pdf.setLineWidth(.35);pdf.line(left,y,W-right,y);y+=8;
- pdf.setFont("helvetica","bold");pdf.setFontSize(9);setText(green);pdf.text("REVIEW AND AUTHORISATION",left,y);y+=7;
- const gap=10,boxW=(usable-gap)/2,boxH=23;
- for(let i=0;i<2;i++){
-  const x=left+i*(boxW+gap);pdf.setDrawColor(...line);pdf.roundedRect(x,y,boxW,boxH,1.5,1.5,"S");
-  pdf.setFont("helvetica","normal");pdf.setFontSize(7.5);setText(muted);
-  pdf.text(i===0?"Prepared / submitted by":"Reviewed / approved by",x+3,y+6);
-  pdf.setDrawColor(160,170,162);pdf.line(x+3,y+16,x+boxW-3,y+16);
-  pdf.setFontSize(7);pdf.text("Name / Signature / Date",x+3,y+20);
+ y+=5;
+ section("Details and record contents");
+ for(const r of rows){
+  const lines=pdf.splitTextToSize(r.value,usable-8);
+  const labelLines=pdf.splitTextToSize(r.label,usable-8);
+  const blockH=Math.max(13,5+labelLines.length*3.5+lines.length*4.2);
+  if(y+blockH>265)newPage();
+  pdf.setFont("helvetica","bold");pdf.setFontSize(8);setText(blue);
+  pdf.text(labelLines,left+3,y+4);
+  pdf.setFont("helvetica","normal");pdf.setFontSize(8.5);setText(ink);
+  pdf.text(lines,left+3,y+5+labelLines.length*3.5);
+  pdf.setDrawColor(...line);pdf.line(left,y+blockH-1,W-right,y+blockH-1);
+  y+=blockH+2;
+ }
+ if(y>238)newPage();else y+=7;
+ section("Signatures and authorisation");
+ const labels=["Prepared / submitted by","Reviewed / approved by","Authorised by"];
+ const gap=5,boxW=(usable-gap*2)/3,boxH=25;
+ for(let i=0;i<labels.length;i++){
+  const x=left+i*(boxW+gap);
+  pdf.setDrawColor(...line);pdf.roundedRect(x,y,boxW,boxH,1,1,"S");
+  pdf.setFont("helvetica","normal");pdf.setFontSize(6.8);setText(muted);pdf.text(labels[i],x+2.5,y+5);
+  pdf.setDrawColor(165,174,190);pdf.line(x+2.5,y+16,x+boxW-2.5,y+16);
+  pdf.setFontSize(6.5);pdf.text("Name / Signature / Date",x+2.5,y+21);
  }
  footer();
  const filename="NPYDF_"+slug.toLowerCase()+"_"+now.toISOString().slice(0,10)+".pdf";
@@ -250,7 +276,7 @@ async function downloadRecordPDF(module,data,fieldDefs=[]){
  link.href=url;link.download=filename;link.style.display="none";
  document.body.appendChild(link);link.click();link.remove();
  setTimeout(()=>URL.revokeObjectURL(url),60000);
- alert("Professional PDF download started: "+filename);
+ alert("NPYDF professional PDF download started: "+filename);
 }
 function form(m,existing=null){if(m.id==="budgets"){const val=k=>esc(existing?.[k]??"");$("moduleContent").innerHTML='<h3 class="finance-heading">'+(existing?'Edit programme budget':'Create programme budget')+'</h3><form id="entryForm"><div class="formgrid"><label>Programme / project<input name="programme" required value="'+val("programme")+'"></label><label>Budget period<input name="budget_period" required placeholder="e.g. 2026 Annual Budget" value="'+val("budget_period")+'"></label><label>Start date<input name="start_date" type="date" value="'+val("start_date")+'"></label><label>End date<input name="end_date" type="date" value="'+val("end_date")+'"></label><label>Allocated amount<input name="amount" type="number" min="0.01" step="0.01" required value="'+val("amount")+'"></label><label>Currency<select name="currency"><option value="ZMW" '+(existing?.currency==="ZMW"||!existing?.currency?"selected":"")+ '>ZMW</option><option value="USD" '+(existing?.currency==="USD"?"selected":"")+ '>USD</option></select></label><label>Budget code<input name="budget_code" value="'+val("budget_code")+'"></label><label>Notes<textarea name="notes">'+val("notes")+'</textarea></label></div><div class="form-actions"><button type="button" id="cancelEntry" class="btn outline">Cancel</button><button class="btn primary">'+(existing?'Update budget':'Save budget')+'</button></div><p id="saveError" class="error"></p></form>';$("cancelEntry").onclick=()=>open(m.id);$("entryForm").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));d.amount=Number(d.amount);if(!Number.isFinite(d.amount)||d.amount<=0){$("saveError").textContent="Enter a positive budget amount.";return}if(d.start_date&&d.end_date&&d.end_date<d.start_date){$("saveError").textContent="End date cannot be earlier than start date.";return}try{if(existing){await updateDoc(doc(db,"budgets",existing.id),{...d,updated_at:serverTimestamp()})}else{await addDoc(collection(db,"budgets"),{...d,created_by:auth.currentUser.uid,created_by_name:String(profile?.full_name||auth.currentUser?.email||"Executive Director"),created_at:serverTimestamp(),updated_at:serverTimestamp()})}await downloadRecordPDF(m,d,[["programme","Programme / project"],["budget_period","Budget period"],["start_date","Start date"],["end_date","End date"],["amount","Allocated amount"],["currency","Currency"],["budget_code","Budget code"],["notes","Notes"]]).catch(err=>alert("Record saved, but PDF download failed: "+err.message));await load(m)}catch(err){$("saveError").textContent=(existing?"Budget update failed: ":"Budget save failed: ")+err.message}};return}if(m.id==="finance"){$("moduleContent").innerHTML='<form id="entryForm"><div class="formgrid"><label>Date<input name="transaction_date" type="date" required></label><label>Type<select name="transaction_type" required><option value="expense">Expense</option><option value="income">Income</option></select></label><label>Category<input name="category" required placeholder="e.g. Transport, supplies, grant"></label><label>Programme / project<input name="programme" required></label><label>Description<textarea name="description" required></textarea></label><label>Amount<input name="amount" type="number" min="0.01" step="0.01" required></label><label>Currency<select name="currency"><option value="ZMW">ZMW</option><option value="USD">USD</option></select></label><label>Receipt / voucher reference<input name="reference"></label><label>Budget code<input name="budget_code"></label></div><div class="form-actions"><button type="button" id="cancelEntry" class="btn outline">Cancel</button><button class="btn primary">Save transaction</button></div><p id="saveError" class="error"></p></form>';$("cancelEntry").onclick=()=>open(m.id);$("entryForm").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));d.amount=Number(d.amount);if(!Number.isFinite(d.amount)||d.amount<=0){$("saveError").textContent="Enter a positive amount.";return}try{await addDoc(collection(db,m.collection),{...d,status:"pending_approval",created_by:auth.currentUser.uid,created_by_name:String(profile?.full_name||auth.currentUser?.displayName||auth.currentUser?.email||"Authorized user"),created_at:serverTimestamp(),updated_at:serverTimestamp()});await downloadRecordPDF(m,d,[["transaction_date","Date"],["transaction_type","Type"],["category","Category"],["programme","Programme / project"],["description","Description"],["amount","Amount"],["currency","Currency"],["reference","Receipt / voucher reference"],["budget_code","Budget code"]]).catch(err=>alert("Record saved, but PDF download failed: "+err.message));await load(m);await stats()}catch(err){$("saveError").textContent="Save failed: "+err.message}};return};const fields=m.id==="projects"?[["project_name","Project name"],["project_code","Project code"],["donor","Donor / partner"],["start_date","Start date"],["end_date","End date"],["project_status","Project status"],["milestone","Current milestone"],["progress","Progress (%)"],["budget","Project budget"],["outputs","Outputs / deliverables"],["risks","Risks / challenges"],["next_actions","Next actions"]]:m.id==="fundraising"?[["campaign_name","Campaign name"],["fundraising_type","Fundraising type"],["target_amount","Target amount"],["amount_raised","Amount raised"],["currency","Currency"],["start_date","Start date"],["end_date","End date"],["donor_or_partner","Donor / partner"],["campaign_status","Campaign status"],["notes","Notes"]]:m.id==="operations"?[["task_name","Task / operational activity"],["department","Department"],["assigned_to","Assigned to"],["priority","Priority"],["due_date","Due date"],["status","Status"],["resources_needed","Resources needed"],["issues","Issues / blockers"],["next_action","Next action"]]:m.id==="hr"?[["staff_name","Staff member"],["hr_activity","HR activity"],["date","Date"],["status","Status"],["details","Details / notes"],["follow_up","Follow-up action"]]:m.id==="hr_contracts"?[["staff_name","Staff member"],["employee_id","Employee ID"],["position","Job title / position"],["department","Department / programme"],["contract_type","Contract type"],["start_date","Contract start date"],["end_date","Contract end date"],["salary","Agreed salary (ZMW)"],["renewal_date","Review / renewal date"],["contract_status","Contract status"],["document_reference","Contract document reference"],["notes","Additional terms / notes"]]:m.id==="hr_payroll"?[["staff_name","Staff member"],["employee_id","Employee ID"],["pay_period","Pay period (e.g. December 2026)"],["basic_salary","Basic salary (ZMW)"],["allowances","Allowances (ZMW)"],["deductions","Deductions (ZMW)"],["payment_date","Payment date"],["payment_status","Payment status"],["payment_reference","Payment reference"],["notes","Payroll notes"]]:m.id==="communication"?[["communication_type","Communication type"],["title","Subject / title"],["audience","Target audience"],["channel","Channel"],["date","Date"],["status","Status"],["content_summary","Summary / content"],["follow_up","Follow-up action"]]:m.id==="partnerships"?[["partner_name","Partner organisation"],["contact_person","Contact person"],["partnership_type","Partnership type"],["date","Date"],["status","Status"],["agreement_details","Agreement / details"],["next_action","Next action"]]:m.id==="youth_coordinator"?[["youth_activity","Youth activity / initiative"],["area","Community / area"],["participants","Number of participants"],["activity_date","Date"],["status","Status"],["support_needed","Support needed"],["outcomes","Outcomes / notes"],["next_action","Next action"]]:m.id==="reports"?[["programme","Programme"],["reporting_month","Reporting month"],["summary","Summary"],["outputs","Outputs delivered"],["challenges","Challenges"],["next_steps","Next steps"]]:m.id==="applications"?[["applicant_name","Applicant name"],["programme","Programme"],["contact","Contact"]]:m.id==="staff"?[["full_name","Full name"],["position","Position"],["department","Department / Programme"],["email","Email address"],["phone","Phone number"],["role","Portal role"],["status","Employment status"]]:[["programme","Programme"],["activity_date","Activity date"],["activity","Activity"],["participants","Participants"],["outcomes","Outcomes"]];const editable=["projects","fundraising","operations","hr_contracts","hr_payroll"].includes(m.id);const val=k=>esc(existing?.[k]??"");$("moduleContent").innerHTML='<h3 class="finance-heading">'+(existing?'Edit ':'Create ')+esc(m.label)+' record</h3><form id="entryForm"><div class="formgrid">'+fields.map(([k,l])=>'<label>'+l+(['summary','outputs','challenges','next_steps','outcomes','activity','notes','risks','next_actions','resources_needed','issues','details','follow_up','content_summary','agreement_details','support_needed'].includes(k)?'<textarea name="'+k+'" '+(existing?'':'required')+'>'+val(k)+'</textarea>':'<input name="'+k+'" '+(k==="participants"?'type="number" min="0"':k.includes("date")?'type="date"':k==="progress"||k==="budget"||k==="target_amount"||k==="amount_raised"||k==="salary"||k==="basic_salary"||k==="allowances"||k==="deductions"?'type="number" min="0" step="0.01"':'')+' value="'+val(k)+'" '+(existing?'':'required')+'>')+'</label>').join("")+'</div><div class="form-actions"><button type="button" id="cancelEntry" class="btn outline">Cancel</button><button class="btn primary">'+(existing?'Update record':'Save record')+'</button></div><p id="saveError" class="error"></p></form>';$("cancelEntry").onclick=()=>load(m);$("entryForm").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));if(d.participants)d.participants=Number(d.participants);if(m.id==="hr_payroll"){for(const k of ["basic_salary","allowances","deductions"])d[k]=Number(d[k]||0);if([d.basic_salary,d.allowances,d.deductions].some(v=>!Number.isFinite(v)||v<0)||d.deductions>d.basic_salary+d.allowances){$("saveError").textContent="Check payroll amounts. Values must be non-negative and deductions cannot exceed gross pay.";return}d.gross_pay=d.basic_salary+d.allowances;d.net_pay=d.gross_pay-d.deductions;d.currency="ZMW";}if(m.id==="hr_contracts"&&d.start_date&&d.end_date&&d.end_date<d.start_date){$("saveError").textContent="Contract end date cannot be earlier than its start date.";return}if(["progress","budget","target_amount","amount_raised","salary"].some(k=>d[k]!==undefined&&d[k]!==""))for(const k of ["progress","budget","target_amount","amount_raised","salary"])if(d[k]!==undefined&&d[k]!=="")d[k]=Number(d[k]);if(m.id==="applications")d.status="submitted";if(m.id==="staff"){d.status=d.status||"active";if(!["executive_director","deputy_executive_director","secretary","treasurer","project_lead","staff"].includes(d.role)){$("saveError").textContent="Select a valid portal role.";return}}try{if(existing){await updateDoc(doc(db,m.collection,existing.id),{...d,updated_at:serverTimestamp()})}else{await addDoc(collection(db,m.collection),{...d,status:d.status||"submitted",created_by:auth.currentUser.uid,created_at:serverTimestamp(),updated_at:serverTimestamp()})}await downloadRecordPDF(m,d,fields).catch(err=>alert("Record saved, but PDF download failed: "+err.message));await load(m);await stats()}catch(err){$("saveError").textContent=(existing?"Update failed: ":"Save failed: ")+err.message}}}
 $("loginForm").onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));$("loginError").textContent="Signing in…";try{await signInWithEmailAndPassword(auth,d.email.trim(),d.password)}catch(err){console.error("Firebase sign-in error",err);const code=err?.code||"unknown";const messages={"auth/invalid-credential":"Email or password is incorrect (Firebase rejected the credentials).","auth/user-not-found":"No Firebase Auth account was found for this email.","auth/wrong-password":"The password is incorrect.","auth/invalid-email":"The email address format is invalid.","auth/too-many-requests":"Too many attempts. Wait and try again later.","auth/network-request-failed":"Network connection failed. Check internet access.","auth/operation-not-allowed":"Email/Password sign-in is not enabled in this Firebase project.","auth/unauthorized-domain":"This website domain is not authorized in Firebase Authentication."};$("loginError").textContent=(messages[code]||"Sign-in failed. Firebase error: "+code)+" ("+code+")";}};
