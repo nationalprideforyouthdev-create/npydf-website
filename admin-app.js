@@ -147,11 +147,20 @@ $("addRecord").onclick=()=>form(m);$("moduleContent").querySelectorAll("[data-ed
    $("moduleContent").querySelectorAll("[data-save-review]").forEach(b=>b.onclick=()=>saveApplicationReview(b.dataset.saveReview));
    return;
   }
-  const cols=rows.length?Object.keys(rows[0]).filter(k=>!["id","created_at","updated_at","created_by","submitted_by","payload","report_data"].includes(k)).slice(0,5):[];
-  const canEdit=["projects","fundraising","operations","hr","communication","partnerships","youth_coordinator","hr_contracts","hr_payroll"].includes(m.id);const t=rows.length?'<div class="tablewrap"><table><thead><tr>'+(canEdit?'<th>Actions</th>':"")+cols.map(k=>'<th>'+esc(k.replaceAll("_"," "))+'</th>').join("")+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+(canEdit?'<td><button class="btn outline" data-edit-record="'+esc(r.id)+'">Edit</button></td>':"")+cols.map(k=>'<td>'+esc(typeof r[k]==="object"?JSON.stringify(r[k]):r[k])+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>':'<div class="empty">No records yet.</div>';
+  const canEdit=["projects","fundraising","operations","hr","communication","partnerships","youth_coordinator","hr_contracts","hr_payroll"].includes(m.id);
+  const expanded=!!expandedFormSets[m.id];
+  const hiddenKeys=["id","created_at","updated_at","created_by","created_by_name","submitted_by","payload","report_data","form_type","form_title"];
+  const cols=rows.length?Object.keys(rows[0]).filter(k=>!hiddenKeys.includes(k)).slice(0,4):[];
+  const t=rows.length?'<div class="tablewrap"><table><thead><tr>'+(expanded?'<th>Form type</th>':"")+(canEdit?'<th>Actions</th>':"")+(cols.map(k=>'<th>'+esc(k.replaceAll("_"," "))+'</th>').join(""))+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+(expanded?'<td>'+esc(r.form_title||r.form_type||m.label)+'</td>':"")+(canEdit?'<td><button class="btn outline" data-edit-record="'+esc(r.id)+'">Edit</button> <button class="btn outline" data-pdf-record="'+esc(r.id)+'">Download PDF</button></td>':"")+(cols.map(k=>'<td>'+esc(typeof r[k]==="object"?JSON.stringify(r[k]):r[k])+'</td>').join(""))+'</tr>').join("")+'</tbody></table></div>':'<div class="empty">No records yet. Use Add new record to create the first entry.</div>';
   $("moduleContent").innerHTML=(add?'<div class="toolbar"><button id="addRecord" class="btn primary">Add new record</button></div>':"")+t;
   if(add)$("addRecord").onclick=()=>form(m);
   if(canEdit)$("moduleContent").querySelectorAll("[data-edit-record]").forEach(b=>b.onclick=()=>form(m,allRows.find(r=>r.id===b.dataset.editRecord)));
+  if(canEdit)$("moduleContent").querySelectorAll("[data-pdf-record]").forEach(b=>b.onclick=()=>{
+   const r=allRows.find(x=>x.id===b.dataset.pdfRecord);if(!r)return;
+   const template=(expandedFormSets[m.id]||[]).find(x=>x.id===r.form_type);
+   const defs=template?.fields||Object.keys(r).filter(k=>!hiddenKeys.includes(k)).map(k=>[k,k.replaceAll("_"," ").replace(/\b\w/g,x=>x.toUpperCase())]);
+   downloadRecordPDF({id:m.id,label:template?.title||r.form_title||m.label},r,defs).catch(err=>alert("PDF download failed: "+err.message));
+  });
  }catch(e){$("moduleContent").innerHTML='<div class="notice">Could not load this workspace. Check Firestore rules and permissions. '+esc(e.message)+'</div>'}
 }
 async function reviewFinance(id,status){
