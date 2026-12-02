@@ -192,7 +192,7 @@ async function downloadRecordPDF(module,data,fieldDefs=[]){
   pdf.setFillColor(...gold);pdf.rect(0,30,W,1.6,"F");
   pdf.setTextColor(255,255,255);pdf.setFont("helvetica","bold");pdf.setFontSize(12.5);pdf.text("NATIONAL PRIDE FOR YOUTH DEVELOPMENT FOUNDATION",left,10);
   pdf.setFont("helvetica","normal");pdf.setFontSize(7.5);
-  pdf.text("Kasenengwa District, Eastern Province, Republic of Zambia",left,17);
+  pdf.text("Chipata District, Eastern Province, Republic of Zambia",left,17);
   pdf.text("Registered with the National Youth Development Council – NYDC 0008509",left,22);
   pdf.text("nationalprideforyouthdev@gmail.com  •  +260 770 641 867",left,27);
  };
