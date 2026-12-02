@@ -213,7 +213,7 @@ async function downloadRecordPDF(module,data,fieldDefs=[]){
    pdf.setFont("helvetica","normal");setText(muted);pdf.text("Page "+p+" of "+pages,W-right,292,{align:"right"});
   }
  };
- function newPage(){pdf.addPage();page++;header();y=39;}
+ function newPage(){pdf.addPage();page++;y=20;}
  header();
  const title=String(module.label||"Administrative")+" Document";
  pdf.setFont("helvetica","bold");pdf.setFontSize(16);setText(navy);
