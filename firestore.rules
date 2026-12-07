@@ -38,10 +38,10 @@ service cloud.firestore {
   match /inbox_messages/{id}{allow read:if active()&&(resource.data.recipient_email==request.auth.token.email||resource.data.sender_uid==request.auth.uid);allow create:if active()&&request.resource.data.sender_uid==request.auth.uid&&request.resource.data.sender_email==request.auth.token.email&&request.resource.data.recipient_email is string&&request.resource.data.recipient_email.size()>3&&request.resource.data.subject is string&&request.resource.data.message is string&&request.resource.data.read==false;allow update:if active()&&((resource.data.recipient_email==request.auth.token.email&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read','read_at'])&&request.resource.data.read==true)||(resource.data.sender_uid==request.auth.uid&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['attachments','updated_at'])&&request.resource.data.attachments is list&&request.resource.data.attachments.size()<=5));allow delete:if ed();}
 
   match /tasks/{id}{
-   allow read:if active()&&(ed()||resource.data.created_by==request.auth.uid||resource.data.assigned_to_uid==request.auth.uid);
+   allow read:if active()&&(ed()||resource.data.created_by==request.auth.uid||(resource.data.assigned_to_uid==request.auth.uid||resource.data.assigned_to_email==request.auth.token.email));
    allow create:if active()
     && request.resource.data.created_by==request.auth.uid
-    && request.resource.data.assigned_to_uid is string
+    && request.resource.data.assigned_to_email is string
     && request.resource.data.title is string
     && request.resource.data.title.size()>0
     && request.resource.data.title.size()<=160
@@ -58,7 +58,7 @@ service cloud.firestore {
    allow delete:if ed()||(active()&&resource.data.created_by==request.auth.uid);
   }
   match /meetings/{id}{
-   allow read:if active()&&(ed()||resource.data.organizer_uid==request.auth.uid||resource.data.attendee_uids.hasAny([request.auth.uid]));
+   allow read:if active()&&(ed()||resource.data.organizer_uid==request.auth.uid||(resource.data.attendee_uids.hasAny([request.auth.uid])||resource.data.attendee_emails.hasAny([request.auth.token.email])));
    allow create:if active()
     && request.resource.data.organizer_uid==request.auth.uid
     && request.resource.data.subject is string
