@@ -25,4 +25,5 @@ $("olFolders").onclick=()=>el.classList.add("folders");$("olList").onclick=()=>e
 el.querySelectorAll("[data-quick]").forEach(b=>b.onclick=()=>{$("olText").value=["Task Done - Noted","At Kapata now","Photos sent","Need Help - tools / transport","Report: 25 trained today"][Number(b.dataset.quick)];$("olText").focus()});
 }
 function mount(){if(mounted||$("moduleTitle")?.textContent.trim()!=="Staff Inbox")return;mounted=true;loadMessages().catch(e=>{$("moduleContent").innerHTML='<p class="error">Inbox could not load: '+esc(e.message)+'</p>'})}
+window.NPYDF_OUTLOOK_RENDER=()=>{if(user){mounted=false;mount()}};
 onAuthStateChanged(auth,u=>{user=u;if(u){mount();observer=new MutationObserver(()=>{if($("moduleTitle")?.textContent.trim()==="Staff Inbox"){mounted=false;mount()}});observer.observe($("moduleTitle"),{childList:true,characterData:true,subtree:true})}else{mounted=false;observer?.disconnect()}});
