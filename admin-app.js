@@ -16,6 +16,7 @@ async function load(m){
  $("moduleContent").innerHTML='<p class="muted">Loading records…</p>';
  try{
 
+  if(m.id==="inbox"&&typeof window.NPYDF_OUTLOOK_RENDER==="function"){window.NPYDF_OUTLOOK_RENDER();return}
   if(m.id==="inbox"){
    const myEmail=String(auth.currentUser.email||"");
    const panel=$("moduleContent");
