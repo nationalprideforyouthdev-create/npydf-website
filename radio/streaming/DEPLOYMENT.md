@@ -4,100 +4,111 @@ This folder contains the first deployable broadcast engine for NPYD Radio:
 
 - Icecast 2.5.0: public listener stream and stream status.
 - Liquidsoap 2.4.7: continuous AutoDJ and live-presenter priority.
+- Caddy: automatic HTTPS certificates and reverse proxy for the listener stream.
 - Public mount: `/npyd.mp3`
 - Live presenter input: Liquidsoap Harbor mount `/live`, port 8005.
 - Audio library: `radio/streaming/music/`
 
-The design follows the official [Liquidsoap Docker installation](https://www.liquidsoap.info/doc.html?path=install.html), [Icecast output guide](https://www.liquidsoap.info/doc.html?path=icecast.html), and [Harbor live-input guide](https://www.liquidsoap.info/doc.html?path=harbor.html). The Icecast container is maintained by LibreTime: https://github.com/libretime/icecast-docker.
+The setup uses the [Liquidsoap Docker image](https://www.liquidsoap.info/doc.html?path=install.html), [Liquidsoap Harbor input](https://www.liquidsoap.info/doc-2.4.6/harbor.html), and [LibreTime Icecast container](https://github.com/libretime/icecast-docker).
 
-## 1. Server requirements
+## 1. Server and domain
 
-Use a Linux VPS with Docker Engine and the Docker Compose plugin. For a small initial station, start with at least 2 vCPU, 2 GB RAM and sufficient storage for the audio library. Actual listener capacity depends on bandwidth: a 128 kbps stream uses roughly 0.16 Mbps per listener before network overhead.
+Use a Linux VPS with Docker Engine and the Docker Compose plugin. For an initial station, start with at least 2 vCPU, 2 GB RAM and enough disk for the audio library. Listener capacity depends mainly on outbound bandwidth: a 128 kbps stream uses about 0.16 Mbps per listener before overhead.
 
-You need a domain or subdomain, for example `radio.yourdomain.org`, pointed to the VPS. Configure a TLS reverse proxy (Caddy, Nginx or equivalent) for the public listener endpoint. Do not publish the plain Icecast origin directly to the internet.
+Create a DNS A record for a radio subdomain (for example, `radio.example.org`) pointing to the VPS public IPv4 address. If using IPv6, configure the matching AAAA record too. Allow inbound TCP ports 80 and 443 in the VPS firewall. Do not open ports 8000 or 8005 to the public internet.
 
 ## 2. Configure secrets
 
-From this directory on the VPS:
+On the VPS, copy this folder from the repository, then:
 
 ```sh
 cp .env.example .env
 ```
 
-Edit `.env`. Replace every CHANGE_ME value with a different, strong random password. Use long random values (at least 32 characters). Never commit `.env` to GitHub, share it in chat, or reuse a Firebase password.
+Edit `.env`:
+- Set `ICECAST_HOSTNAME` to the exact radio subdomain in DNS.
+- Set `ICECAST_ADMIN_EMAIL` to an email address that can receive certificate notices.
+- Replace every `CHANGE_ME` value with a different, strong random password (at least 32 characters).
 
-Set `ICECAST_HOSTNAME` to the public radio domain. Keep `.env` readable only by the deployment administrator:
+Keep the file private:
 
 ```sh
 chmod 600 .env
 ```
 
+Never commit the real `.env` file, share it in chat, or reuse a Firebase password.
+
 ## 3. Add music
 
 Upload NPYD-owned, original, public-domain, or properly licensed audio to `music/`. Do not broadcast commercial music unless NPYD has the necessary broadcast/public-performance rights. Start with MP3 files and use clear filenames such as `Artist - Track.mp3`.
 
-## 4. Start the services
+## 4. Start the broadcasting stack
+
+From the `radio/streaming/` directory:
 
 ```sh
+docker compose config
 docker compose up -d
 docker compose ps
 docker compose logs -f autodj
 ```
 
-The Liquidsoap service will connect to Icecast and publish the stream at:
+The stack starts Icecast, Liquidsoap AutoDJ and Caddy. Caddy requests and renews HTTPS certificates automatically once DNS points to the server and ports 80/443 are reachable.
 
-`http://127.0.0.1:8000/npyd.mp3`
+The public listener stream will be:
 
-This loopback URL is for server-side testing only. After TLS reverse proxy configuration, the public player URL should be:
+```
+https://YOUR_RADIO_HOSTNAME/npyd.mp3
+```
 
-`https://radio.yourdomain.org/npyd.mp3`
+Replace `YOUR_RADIO_HOSTNAME` with the value of `ICECAST_HOSTNAME`. The Icecast origin remains bound to server loopback; Caddy reaches it over the private Docker network. The public `/admin/` paths are blocked by Caddy.
 
-The public Icecast status page is available at `/status.xsl` through the same TLS proxy if you choose to expose it.
+## 5. Connect a live presenter securely
 
-## 5. Configure the TLS reverse proxy
+The live input is accepted at the private server port 8005 and mount `/live`. The simplest first setup is an SSH tunnel from the presenter's computer. On the presenter's computer, run:
 
-Proxy the public HTTPS hostname to `http://127.0.0.1:8000`. Preserve the request path and support long-lived HTTP responses. Enable WebSocket only if another service requires it; the MP3 stream itself is a regular long-lived HTTP response.
+```sh
+ssh -N -L 8005:127.0.0.1:8005 YOUR_SSH_USER@YOUR_SERVER_IP
+```
 
-Do not expose Icecast admin endpoints to the public. Restrict `/admin/` and any administration interface to trusted administrators (VPN or IP allowlist). The compose file binds both origin ports to loopback.
-
-## 6. Connect a presenter
-
-The live input is accepted at the private server port 8005 and mount `/live`. Use a compatible source client such as BUTT or Mixxx:
-
-- Server: the VPS address reachable through an approved VPN or secure tunnel.
-- Port: 8005
+Keep that terminal open while broadcasting. In BUTT or Mixxx, configure:
+- Server/host: `127.0.0.1`
+- Port: `8005`
 - Mount: `/live`
 - Username: `source`
-- Password: the value of `LIVE_SOURCE_PASSWORD` in the server's private `.env`
-- Stream format: MP3 is recommended for the first test.
+- Password: the private `LIVE_SOURCE_PASSWORD` from the server's `.env`
+- Stream format: MP3 for the initial test.
 
-The source port is loopback-only in this compose file. A remote presenter must connect through a VPN or administrator-managed secure TCP tunnel. Do not open port 8005 directly to the internet. Share presenter credentials privately and rotate them if they are exposed.
+Use an individual VPN/tunnel arrangement for each remote presenter if multiple presenters need simultaneous access. Do not expose TCP 8005 directly to the public internet and do not send passwords in public group chats.
 
 When a presenter connects, Liquidsoap gives the live source priority. When the presenter disconnects, AutoDJ resumes.
 
-## 7. Connect the website player
+## 6. Connect the website player
 
-After the TLS hostname works, set the public player stream URL to:
+After the HTTPS stream has been verified, configure the public radio page player to use:
 
-`https://radio.yourdomain.org/npyd.mp3`
+```
+https://YOUR_RADIO_HOSTNAME/npyd.mp3
+```
 
-The current website's player is still a preview and its sample studio settings are browser-local. The secure staff studio and public player must be connected to the production stream URL in a later integration step.
+The public page and studio still need a follow-up integration to read the production stream URL and programme metadata from the secure backend. Do not put Icecast source credentials in browser code.
 
-## 8. Validate and monitor
+## 7. Validate and monitor
 
-Useful commands:
+Run:
 
 ```sh
 docker compose ps
 docker compose logs --tail=100 icecast
 docker compose logs --tail=100 autodj
-curl -I http://127.0.0.1:8000/npyd.mp3
+docker compose logs --tail=100 caddy
+curl -I https://YOUR_RADIO_HOSTNAME/npyd.mp3
 ```
 
-Check that the AutoDJ log shows a successful Icecast connection, then listen to the public HTTPS stream from a phone using mobile data. Test presenter takeover and AutoDJ recovery before announcing the station.
+Confirm that Liquidsoap connects to Icecast, Caddy has obtained a valid certificate, and a phone on mobile data can play the HTTPS stream. Test presenter takeover and AutoDJ recovery before announcing the station.
 
-Back up `.env`, the audio library, playlists and server configuration securely. Keep Docker images updated and review release notes before upgrades.
+Back up `.env`, the audio library, playlists and server configuration securely. Keep images updated and review release notes before upgrades. For reproducible production deployments, pin container images to verified digests after testing.
 
-## Important deployment status
+## Deployment status
 
-Committing these files to GitHub does not create a VPS, configure DNS/TLS, or start a broadcast. NPYD Radio is not live until the deployment steps above are completed and a real stream is verified. The GitHub Pages website cannot host the Icecast/Liquidsoap server; it needs a separate always-on Linux server.
+These files prepare the server stack; committing them to GitHub does not create a VPS, configure DNS, or start a broadcast. NPYD Radio is not live until the services are deployed and the stream is verified. GitHub Pages hosts the website only, not the always-on streaming engine.
