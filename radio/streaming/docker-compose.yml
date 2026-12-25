@@ -14,7 +14,7 @@ services:
       ICECAST_MAX_CLIENTS: ${ICECAST_MAX_CLIENTS:-250}
       ICECAST_MAX_SOURCES: ${ICECAST_MAX_SOURCES:-5}
     ports:
-      # Keep the origin private. Put a TLS reverse proxy in front of port 8000.
+      # The origin is private; Caddy is the only public web entry point.
       - "127.0.0.1:8000:8000"
     networks:
       - radio-net
@@ -40,12 +40,35 @@ services:
       - ./npyd-radio.liq:/radio/npyd-radio.liq:ro
       - ./music:/music:ro
     ports:
-      # Presenter source port is loopback-only. Use a VPN or secured tunnel;
-      # do not expose this port directly to the public internet.
+      # Presenter input stays on loopback. Reach it through an SSH tunnel or VPN.
       - "127.0.0.1:8005:8005"
+    networks:
+      - radio-net
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: npyd-radio-caddy
+    restart: unless-stopped
+    depends_on:
+      icecast:
+        condition: service_healthy
+    environment:
+      ICECAST_HOSTNAME: ${ICECAST_HOSTNAME:?Set ICECAST_HOSTNAME in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
     networks:
       - radio-net
 
 networks:
   radio-net:
     driver: bridge
+
+volumes:
+  caddy_data:
+  caddy_config:
