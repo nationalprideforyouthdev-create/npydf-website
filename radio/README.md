@@ -1,36 +1,38 @@
-# NPYD Radio — first interface build
+# NPYD Radio
 
-This folder is the first front-end foundation for NPYD Radio, added without changing the existing NPYD website pages.
+This project contains the public NPYD Radio listener page, secure studio foundation and the first deployable streaming-engine configuration.
 
-## Included in this phase
-- Responsive public station landing page
-- Station identity and six programme descriptions
-- Public audio player shell
-- Draft weekly schedule display
-- Studio dashboard navigation for Overview, Media Library, Playlists, Schedule, Programmes, Presenters and Settings
-- Local browser-only preview for adding media metadata, draft schedule entries and a public stream URL
+## Public and studio interfaces
 
-## Important current limitations
-This is **not yet a production radio station**. It does not yet provide secure user authentication, cloud file uploads, live microphone broadcasting, AutoDJ, server-side scheduling, listener analytics, or a live stream. The media and schedule preview entries are stored only in the current browser's local storage. The stream URL field can play a compatible public audio stream once a real endpoint exists; it does not create that endpoint.
+- Public listener page: `/radio/`
+- Secure staff studio: `/radio/studio.html`
+- Firebase setup notes: [FIREBASE-SETUP.md](./FIREBASE-SETUP.md)
 
-## Production architecture to implement
-1. **Web client:** this public player and responsive studio interface.
-2. **Identity and roles:** Firebase Authentication with administrator and presenter roles; enforce roles in Firestore/Storage security rules and server endpoints. Never rely on hiding UI controls.
-3. **Station data:** Firestore collections for station settings, users, presenters, programmes, schedules, playlists and metadata.
-4. **Media storage:** private object storage with authenticated upload, validation, size limits and audio metadata extraction.
-5. **Streaming:** a separately hosted Icecast-compatible streaming server with TLS, public listen mount, protected source credentials and operational monitoring.
-6. **AutoDJ:** server-side playout/scheduler (e.g. Liquidsoap with Icecast) that reads approved playlists and programme schedules.
-7. **Live presenters:** broadcast encoder workflow (e.g. BUTT or Mixxx) using per-presenter source credentials; do not expose source passwords in browser code.
-8. **Operations:** server logs, stream health checks, backups, access audit and moderation procedures.
+The public page is a web client. The staff studio uses Firebase Authentication and role checks; authorised staff records must be provisioned in Firestore before sign-in can succeed.
 
-## Deployment preview
-If GitHub Pages is enabled for the repository, the initial interface will be available at:
-`https://nationalprideforyouthdev-create.github.io/npydf-website/radio/`
+## Streaming engine (Phase 3)
 
-The public listener page can be deployed before the streaming server, but the player will remain offline until a compatible public stream URL is configured.
+The `streaming/` folder contains:
+- Docker Compose services for Icecast 2.5.0 and Liquidsoap 2.4.7.
+- Liquidsoap AutoDJ playlist rotation from `streaming/music/`.
+- Live presenter takeover through the authenticated `/live` source mount.
+- Environment-variable template and deployment instructions.
 
-## Next production tasks
-- Confirm the streaming host/provider and expected listener capacity.
-- Set up Icecast + Liquidsoap on a managed VPS or radio streaming provider.
-- Confirm whether NPYD will use the existing `npyd-admin` Firebase project or a separate Firebase project. Review existing rules before adding radio collections.
-- Implement secure role-based access, media uploads, AutoDJ and live broadcasting.
+Start with [streaming/DEPLOYMENT.md](./streaming/DEPLOYMENT.md). Never commit the real `.env` file or publish source credentials. Keep the Icecast origin behind a TLS reverse proxy and keep the presenter input port private behind a VPN or secure tunnel.
+
+## Current deployment status
+
+The code and server configuration are committed to GitHub, but this does not provision a VPS or start the services. NPYD Radio is **not yet broadcasting**. It still requires:
+1. A Linux VPS with Docker and Docker Compose.
+2. A domain/subdomain and TLS reverse proxy.
+3. Strong server passwords stored only in the server's private `.env`.
+4. Licensed/original audio in the music library.
+5. Firebase Authentication and Firestore role setup for the staff studio.
+6. A verified public HTTPS stream URL connected to the website player.
+
+GitHub Pages can host the website but cannot run the always-on Icecast/Liquidsoap streaming engine.
+
+## Brand
+
+**NPYD Radio** — Your Voice. Your Community. Your Future.  
+National Pride for Youth Development · Chipata, Zambia.
