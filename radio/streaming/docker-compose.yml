@@ -54,6 +54,7 @@ services:
         condition: service_healthy
     environment:
       ICECAST_HOSTNAME: ${ICECAST_HOSTNAME:?Set ICECAST_HOSTNAME in .env}
+      ICECAST_ADMIN_EMAIL: ${ICECAST_ADMIN_EMAIL:-radio@example.org}
     ports:
       - "80:80"
       - "443:443"
