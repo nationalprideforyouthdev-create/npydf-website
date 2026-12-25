@@ -1,0 +1,13 @@
+{
+  email {$ICECAST_ADMIN_EMAIL}
+}
+
+{$ICECAST_HOSTNAME} {
+  encode zstd gzip
+
+  # Keep Icecast administration endpoints off the public website.
+  @admin path /admin /admin/*
+  respond @admin 404
+
+  reverse_proxy icecast:8000
+}
