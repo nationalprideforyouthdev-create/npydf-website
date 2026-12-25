@@ -1,0 +1,33 @@
+// NPYD RADIO — append these match blocks INSIDE the existing
+// service cloud.firestore { match /databases/{database}/documents { ... } }
+// Do not replace the existing NPYDF website rules with this snippet.
+function radioStaff() {
+  return request.auth != null
+    && exists(/databases/$(database)/documents/radio_staff/$(request.auth.uid))
+    && get(/databases/$(database)/documents/radio_staff/$(request.auth.uid)).data.active == true;
+}
+function radioAdmin() {
+  return radioStaff()
+    && get(/databases/$(database)/documents/radio_staff/$(request.auth.uid)).data.role == 'administrator';
+}
+function radioPresenter() {
+  return radioStaff()
+    && get(/databases/$(database)/documents/radio_staff/$(request.auth.uid)).data.role == 'presenter';
+}
+match /radio_staff/{uid} {
+  allow read: if request.auth != null && request.auth.uid == uid;
+  // Staff role assignment is trusted-admin-only through Firebase Console/server.
+  allow create, update, delete: if false;
+}
+match /radio/station/{collectionName}/{recordId} {
+  allow read: if radioStaff();
+  allow create: if radioStaff()
+    && request.resource.data.created_by == request.auth.uid
+    && request.resource.data.created_at == request.time
+    && collectionName in ['media','programmes','schedule'];
+  allow update: if radioAdmin()
+    || (radioPresenter()
+      && resource.data.created_by == request.auth.uid
+      && request.resource.data.created_by == request.auth.uid);
+  allow delete: if radioAdmin();
+}
