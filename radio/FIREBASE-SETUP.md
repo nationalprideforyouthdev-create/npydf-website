@@ -45,3 +45,12 @@ The Studio includes an administrator-only Presenter management tab. Create a pre
 ## Local audio uploads in the Studio
 
 The Media Library can store audio files in the current browser using IndexedDB. This requires no Firebase Storage bucket and does not incur a cloud-storage charge. Files remain local to that browser/device, can be previewed there, and are not visible to other presenters or administrators. They are not automatically linked to Firestore catalogue entries, AutoDJ playlists or the streaming engine. Keep separate backups of original files. A later production stage will require a protected shared storage service and server-side validation before files can be used for broadcast.
+
+
+## Public weekly programme guide publishing
+
+The public listener guide at `/radio/guide.html` reads only the top-level `radio_public_schedule` collection. The studio can publish a schedule slot only when its status is **confirmed**. An administrator can also unpublish a previously published slot. The public collection contains only the show title, day, start/end time, presenter display name, public programme description and category. It does not receive private schedule notes, staff UIDs, handover records or authentication details.
+
+To enable this feature, append the `match /radio_public_schedule/{recordId}` block from the updated `firestore-radio-rules.snippet` inside the existing database documents match block, alongside the other radio rules. It deliberately allows public read-only access and restricts create/update/delete to active radio administrators. Preserve the existing NPYD Admin Portal rules; do not replace the root rules file. Publish the combined rules in Firebase Console, then sign in to the Studio as an administrator, mark a schedule slot **Confirmed**, and use **Manage public listing** to publish it. Unpublishing hides it from the public guide without deleting the studio schedule record.
+
+The guide will show an empty-state message until an administrator publishes a slot. Publishing code and website changes do not automatically deploy Firestore rules.
