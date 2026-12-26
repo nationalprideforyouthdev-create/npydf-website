@@ -48,3 +48,8 @@ Offline caching applies to the website interface only. It does not provide offli
 ## Local audio library (zero-cost development feature)
 
 The Studio Media Library now supports selecting audio files and saving them in the browser's IndexedDB storage for local preview. The upload control accepts browser-supported audio files, with a 100 MB per-file guard. Files are **not** uploaded to Firebase or shared with other staff, and they are not connected to AutoDJ or the live stream. Keep original copies elsewhere: clearing browser data or changing devices may remove the local collection. This is a development-stage local library, not production cloud media storage.
+
+
+## Local AutoDJ playlist builder (development mode)
+
+The administrator AutoDJ tab can now select audio files from the browser's local library, save named device-only playlists, and preview them sequentially with previous/next controls. Device playlists are stored in IndexedDB alongside local audio. They are not synced to Firestore, are not shared with other staff, and do not feed the Liquidsoap/Icecast stream. Cloud AutoDJ settings remain configuration drafts until the streaming server is deployed and a secure audio-sync pipeline is implemented.
