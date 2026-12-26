@@ -37,3 +37,9 @@ GitHub Pages can host the website but cannot run the always-on Icecast/Liquidsoa
 
 **NPYD Radio** — Your Voice. Your Community. Your Future.  
 National Pride for Youth Development · Chipata, Zambia.
+
+## Installable listener app (zero-cost development mode)
+
+The public listener page now includes a web app manifest, NPYD Radio app icon and a service worker that caches the website shell for repeat visits and offline viewing. On a supported phone browser, open the public radio page and use the browser menu's **Install app** or **Add to Home screen** option when offered.
+
+Offline caching applies to the website interface only. It does not provide offline radio audio, a live broadcast, server-side AutoDJ, or secure production storage. The audio player still requires a verified public stream URL. The service worker deliberately does not cache audio streams or third-party requests.
