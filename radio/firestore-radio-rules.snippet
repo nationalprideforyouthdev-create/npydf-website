@@ -31,3 +31,10 @@ match /radio/station/{collectionName}/{recordId} {
       && request.resource.data.created_by == request.auth.uid);
   allow delete: if radioAdmin();
 }
+
+ // Public guide contains only fields deliberately published by an administrator.
+ // Never copy internal notes, staff UIDs or handover details into this collection.
+ match /radio_public_schedule/{recordId} {
+   allow read: if true;
+   allow create, update, delete: if radioAdmin();
+ }
