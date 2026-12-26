@@ -35,3 +35,8 @@ The studio uses the existing public Firebase web config. It never contains servi
 
 ## AutoDJ management (development mode)
 The Studio now includes an administrator-only **AutoDJ** tab. It can save rotation mode, repeat preference, crossfade preference, an enable-when-connected flag, and named playlist drafts to Firestore under `radio/station/autodj`. The rules restrict AutoDJ writes to administrators. These are configuration records only: they do not start playback or broadcast audio until the separately hosted Liquidsoap/Icecast engine is deployed and connected. Playlist track entries are currently text labels; audio file upload and track-to-file matching are a later storage integration.
+
+
+## Presenter management and presenter desk
+
+The Studio includes an administrator-only Presenter management tab. Create a presenter profile using the Firebase Authentication UID of an account that already has an active `presenter` role in `radio_staff`. Profiles record the presenter's display name, assigned programme and specialty. The Presenter desk is available to both administrators and presenters for show preparation and handover notes. Handover records are visible to authorised radio staff. Publish the updated `firestore-radio-rules.snippet` in the existing Firestore rules file before using these features; do not replace your existing rules. Presenter profiles can only be created by radio administrators.
