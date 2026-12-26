@@ -43,3 +43,8 @@ National Pride for Youth Development · Chipata, Zambia.
 The public listener page now includes a web app manifest, NPYD Radio app icon and a service worker that caches the website shell for repeat visits and offline viewing. On a supported phone browser, open the public radio page and use the browser menu's **Install app** or **Add to Home screen** option when offered.
 
 Offline caching applies to the website interface only. It does not provide offline radio audio, a live broadcast, server-side AutoDJ, or secure production storage. The audio player still requires a verified public stream URL. The service worker deliberately does not cache audio streams or third-party requests.
+
+
+## Local audio library (zero-cost development feature)
+
+The Studio Media Library now supports selecting audio files and saving them in the browser's IndexedDB storage for local preview. The upload control accepts browser-supported audio files, with a 100 MB per-file guard. Files are **not** uploaded to Firebase or shared with other staff, and they are not connected to AutoDJ or the live stream. Keep original copies elsewhere: clearing browser data or changing devices may remove the local collection. This is a development-stage local library, not production cloud media storage.
