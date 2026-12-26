@@ -40,3 +40,8 @@ The Studio now includes an administrator-only **AutoDJ** tab. It can save rotati
 ## Presenter management and presenter desk
 
 The Studio includes an administrator-only Presenter management tab. Create a presenter profile using the Firebase Authentication UID of an account that already has an active `presenter` role in `radio_staff`. Profiles record the presenter's display name, assigned programme and specialty. The Presenter desk is available to both administrators and presenters for show preparation and handover notes. Handover records are visible to authorised radio staff. Publish the updated `firestore-radio-rules.snippet` in the existing Firestore rules file before using these features; do not replace your existing rules. Presenter profiles can only be created by radio administrators.
+
+
+## Local audio uploads in the Studio
+
+The Media Library can store audio files in the current browser using IndexedDB. This requires no Firebase Storage bucket and does not incur a cloud-storage charge. Files remain local to that browser/device, can be previewed there, and are not visible to other presenters or administrators. They are not automatically linked to Firestore catalogue entries, AutoDJ playlists or the streaming engine. Keep separate backups of original files. A later production stage will require a protected shared storage service and server-side validation before files can be used for broadcast.
