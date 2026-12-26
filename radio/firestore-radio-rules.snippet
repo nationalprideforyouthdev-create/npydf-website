@@ -21,10 +21,10 @@ match /radio_staff/{uid} {
 }
 match /radio/station/{collectionName}/{recordId} {
   allow read: if radioStaff();
-  allow create: if (collectionName == 'autodj' ? radioAdmin() : radioStaff())
+  allow create: if (collectionName in ['autodj','presenters'] ? radioAdmin() : radioStaff())
     && request.resource.data.created_by == request.auth.uid
     && request.resource.data.created_at == request.time
-    && collectionName in ['media','programmes','schedule','autodj'];
+    && collectionName in ['media','programmes','schedule','autodj','presenters','handover'];
   allow update: if radioAdmin()
     || (radioPresenter()
       && resource.data.created_by == request.auth.uid
