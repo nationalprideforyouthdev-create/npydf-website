@@ -6,16 +6,36 @@
 </style></head><body>
 <header class="top"><a class="brand" href="./">NPYD <span>RADIO</span></a><a class="back" href="./">← Back to Radio</a></header>
 <main class="wrap"><section class="hero"><div class="eyebrow">YOUR VOICE · YOUR COMMUNITY · YOUR FUTURE</div><h1>Weekly Programme Guide</h1><p>Explore NPYD Radio's planned programmes on youth leadership, women and girls, agriculture, innovation, public information and community conversations.</p></section>
-<div class="notice"><b>Provisional programme guide:</b> These times are an indicative planning lineup, not confirmed live broadcasts. This public page is not yet connected to the private studio schedule. Confirmed times and presenter details will appear after the station's publishing system is enabled.</div>
-<div class="heading"><h2>Daily programme flow</h2><p>Indicative Monday–Sunday schedule · Chipata local time (CAT, UTC+2)</p></div>
-<section class="days"><article class="day"><h3>Morning</h3>
-<div class="slot"><time>06:00–09:00</time><div><b>Morning Pride</b><small>Daily inspiration, useful information, headlines and a positive start.</small><span class="tag">MORNING SHOW</span></div></div>
-<div class="slot"><time>09:00–11:00</time><div><b>Music & Motivation</b><small>Music, positive messages and community notices.</small><span class="tag">MUSIC & INSPIRATION</span></div></div>
-<div class="slot"><time>11:00–12:00</time><div><b>Pride Farms</b><small>Agriculture, climate-smart practices and agribusiness opportunities.</small><span class="tag">AGRICULTURE</span></div></div></article>
-<article class="day"><h3>Afternoon & Evening</h3>
-<div class="slot"><time>14:00–15:00</time><div><b>Youth Voice</b><small>Youth leadership, education, rights and community issues.</small><span class="tag">YOUTH & LEADERSHIP</span></div></div>
-<div class="slot"><time>16:00–17:00</time><div><b>Pride Lady / Innovation Hour</b><small>Rotating features on girls' empowerment, technology and enterprise.</small><span class="tag">ROTATING FEATURES</span></div></div>
-<div class="slot"><time>18:00–20:00</time><div><b>Community Connect</b><small>Local voices, interviews, announcements and community conversations.</small><span class="tag">COMMUNITY</span></div></div></article></section>
+<div class="notice" id="guide-status"><b>Loading confirmed programme listings…</b> Public listings are read-only. Only schedule slots deliberately published by an NPYD Radio administrator appear here.</div>
+<div class="heading"><h2>Confirmed weekly schedule</h2><p>Published programme slots · Chipata local time (CAT, UTC+2)</p></div>
+<section class="days" id="published-guide"><article class="day"><p>Loading published schedule…</p></article></section>
 <section class="all"><h2>What you'll hear on NPYD Radio</h2><div class="shows">
 <div class="show"><b>Morning Pride</b><p>Inspiration, updates and useful daily information.</p></div><div class="show"><b>Youth Voice</b><p>Youth discussions, leadership and education.</p></div><div class="show"><b>Pride Lady</b><p>Women’s leadership, girls’ empowerment and mentorship.</p></div><div class="show"><b>Pride Farms</b><p>Farming skills, agribusiness and climate-smart agriculture.</p></div><div class="show"><b>Innovation Hour</b><p>Digital skills, creativity, technology and enterprise.</p></div><div class="show"><b>Community Connect</b><p>Interviews, local announcements and community stories.</p></div>
-</div></section></main><footer class="foot"><b>NPYD RADIO</b><br>Your Voice. Your Community. Your Future.<br>National Pride for Youth Development · Chipata, Zambia</footer></body></html>
+</div></section></main><footer class="foot"><b>NPYD RADIO</b><br>Your Voice. Your Community. Your Future.<br>National Pride for Youth Development · Chipata, Zambia</footer>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { firebaseConfig, isFirebaseConfigured } from "../firebase-config.js";
+const status=document.getElementById("guide-status");
+const target=document.getElementById("published-guide");
+const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const days=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday","Every day"];
+function render(items){
+ const published=items.filter(x=>x.published===true&&days.includes(x.day)).sort((a,b)=>days.indexOf(a.day)-days.indexOf(b.day)||(a.start||"").localeCompare(b.start||""));
+ if(!published.length){target.innerHTML='<article class="day"><h3>No confirmed listings yet</h3><p style="font-size:12px;color:#758097;line-height:1.6">The station has not published any confirmed programme slots. Please check again later.</p></article>';status.innerHTML="<b>Public schedule connected.</b> No confirmed programme slots have been published yet.";return;}
+ const groups=[...new Set(published.map(x=>x.day))];
+ target.innerHTML=groups.map(day=>'<article class="day"><h3>'+esc(day)+'</h3>'+published.filter(x=>x.day===day).map(x=>'<div class="slot"><time>'+esc(x.start)+'–'+esc(x.end)+'</time><div><b>'+esc(x.title)+'</b>'+(x.presenter?'<small>Presenter: '+esc(x.presenter)+'</small>':'')+(x.description?'<small>'+esc(x.description)+'</small>':'')+(x.category?'<span class="tag">'+esc(x.category)+'</span>':'')+'</div></div>').join("")+'</article>').join("");
+ status.innerHTML="<b>Confirmed listings loaded.</b> This guide shows only items published by the station administrator.";
+}
+try{
+ if(!isFirebaseConfigured)throw new Error("The public Firebase configuration is not enabled.");
+ const app=initializeApp(firebaseConfig);
+ const db=getFirestore(app);
+ const snap=await getDocs(collection(db,"radio_public_schedule"));
+ render(snap.docs.map(d=>({id:d.id,...d.data()})));
+}catch(error){
+ target.innerHTML='<article class="day"><h3>Schedule temporarily unavailable</h3><p style="font-size:12px;color:#758097;line-height:1.6">The public schedule connection is not ready. The station team may still need to publish the read-only Firestore rule.</p></article>';
+ status.innerHTML="<b>Public schedule not connected.</b> "+esc(error.message);
+}
+</script>
+</body></html>
