@@ -178,7 +178,30 @@ if(tab==='autodj'){
  const releaseUrls=()=>{playUrls.forEach(URL.revokeObjectURL);playUrls=[];};
  const playAt=async(index)=>{if(!playQueue.length)return;playIndex=(index+playQueue.length)%playQueue.length;const track=playQueue[playIndex];$('local-play-audio').src=track.url;$('local-now-playing').textContent='Now previewing: '+track.name;try{await $('local-play-audio').play();}catch(e){$('local-now-playing').textContent='Press Play to preview: '+track.name;}};
  const startPlaylist=async(pl)=>{releaseUrls();const all=await getLocalAudio();playQueue=pl.track_ids.map(id=>all.find(x=>x.id===id)).filter(Boolean).map(x=>({name:x.name,url:URL.createObjectURL(x.blob)}));if(!playQueue.length){alert('The audio files in this playlist are no longer stored on this device.');return;}await playAt(0);};
-  $('hosted-playlist-next').addEventListener('click',()=>{const player=$('hosted-playlist-audio');player.pause();player.src=MORNING_PRIDE_AUDIO_URL;player.load();$('hosted-playlist-status').textContent='Morning Pride opening loaded. Press Play on the audio player.';player.play().catch(()=>{$('hosted-playlist-status').textContent='Morning Pride loaded. Tap Play on the audio player to start.';});});
+  const hostedPlayer=$('hosted-playlist-audio');
+  let hostedTrack='station';
+  hostedPlayer.addEventListener('ended',async()=>{
+    if(hostedTrack==='station'){
+      hostedTrack='morning';
+      hostedPlayer.src=MORNING_PRIDE_AUDIO_URL;
+      hostedPlayer.load();
+      $('hosted-playlist-status').textContent='Station ID finished. Starting Morning Pride…';
+    }else{
+      hostedTrack='station';
+      hostedPlayer.src=STATION_ID_AUDIO_URL;
+      hostedPlayer.load();
+      $('hosted-playlist-status').textContent='Morning Pride finished. Restarting the station playlist…';
+    }
+    try{await hostedPlayer.play();}catch(e){$('hosted-playlist-status').textContent='Next track is loaded. Tap Play to continue.';}
+  });
+  $('hosted-playlist-next').addEventListener('click',async()=>{
+    hostedTrack='morning';
+    hostedPlayer.pause();
+    hostedPlayer.src=MORNING_PRIDE_AUDIO_URL;
+    hostedPlayer.load();
+    $('hosted-playlist-status').textContent='Morning Pride opening loaded. Starting playback…';
+    try{await hostedPlayer.play();}catch(e){$('hosted-playlist-status').textContent='Morning Pride loaded. Tap Play to start.';}
+  });
  $('local-next').onclick=()=>playAt(playIndex+1);$('local-prev').onclick=()=>playAt(playIndex-1);$('local-play-audio').onended=()=>playAt(playIndex+1);
  $('local-playlist-list').innerHTML=localPlaylists.length?localPlaylists.map(x=>'<div class="metric" style="margin:8px 0"><b style="font-size:16px">'+safe(x.name)+'</b><span>'+x.track_ids.length+' selected tracks · Device only</span><div style="display:flex;gap:8px;margin-top:8px"><button class="btn gold" data-playlist-play="'+safe(x.id)+'">Play preview</button><button class="btn" data-playlist-delete="'+safe(x.id)+'">Delete</button></div></div>').join(''):'<p class="muted">No device playlists created yet.</p>';
  $('local-playlist-list').querySelectorAll('[data-playlist-play]').forEach(btn=>btn.onclick=()=>startPlaylist(localPlaylists.find(x=>x.id===btn.dataset.playlistPlay)));
