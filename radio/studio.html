@@ -8,7 +8,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore,doc,getDoc,collection,addDoc,getDocs,query,orderBy,serverTimestamp,setDoc,updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig,isFirebaseConfigured } from "../firebase-config.js";
-const $=id=>document.getElementById(id);const MORNING_PRIDE_AUDIO_URL='./audio/speechma_audio_Willa%20Multilingual_at_7_45_31%20AM_on_December_27th_2026.mp3';const STATION_ID_AUDIO_URL='./audio/speechma_audio_Willa%20Multilingual_at_7_00_40%20PM_on_December_27th_2026.mp3';const MID_MORNING_AUDIO_URL='./audio/speechma_audio_Nolan%20Multilingual_at_7_59_32%20PM_on_December_27th_2026.mp3';const YOUTH_VOICE_AUDIO_URL='./audio/speechma_audio_Nolan%20Multilingual_at_8_23_45%20PM_on_December_27th_2026.mp3';const PRIDE_LADY_AUDIO_URL='./audio/speechma_audio_Willa%20Multilingual_at_6_51_37%20AM_on_December_28th_2026.mp3';let app,auth,db,user=null,staff=null,activeTab='overview';
+const $=id=>document.getElementById(id);const MORNING_PRIDE_AUDIO_URL='./audio/speechma_audio_Willa%20Multilingual_at_7_45_31%20AM_on_December_27th_2026.mp3';const STATION_ID_AUDIO_URL='./audio/speechma_audio_Willa%20Multilingual_at_7_00_40%20PM_on_December_27th_2026.mp3';const MID_MORNING_AUDIO_URL='./audio/speechma_audio_Nolan%20Multilingual_at_7_59_32%20PM_on_December_27th_2026.mp3';const YOUTH_VOICE_AUDIO_URL='./audio/speechma_audio_Nolan%20Multilingual_at_8_23_45%20PM_on_December_27th_2026.mp3';const PRIDE_LADY_AUDIO_URL='./audio/speechma_audio_Willa%20Multilingual_at_6_51_37%20AM_on_December_28th_2026.mp3';const COMMUNITY_NEWS_AUDIO_URL='./audio/speechma_audio_Baptiste%20Multilingual_at_7_06_15%20AM_on_December_28th_2026.mp3';let app,auth,db,user=null,staff=null,activeTab='overview';
 function msg(text,error=false){$('login-msg').textContent=text;$('login-msg').className='status '+(error?'error':'ok');}
 function dayOrderIndex(day){return ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday','Every day'].indexOf(day);}
 function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -185,7 +185,8 @@ if(tab==='autodj'){
     {key:'morning',url:MORNING_PRIDE_AUDIO_URL,name:'Morning Pride opening'},
     {key:'midmorning',url:MID_MORNING_AUDIO_URL,name:'Mid-Morning Inspiration'},
     {key:'youthvoice',url:YOUTH_VOICE_AUDIO_URL,name:'Youth Voice opening'},
-    {key:'pridelady',url:PRIDE_LADY_AUDIO_URL,name:'Pride Lady opening'}
+    {key:'pridelady',url:PRIDE_LADY_AUDIO_URL,name:'Pride Lady opening'},
+    {key:'communitynews',url:COMMUNITY_NEWS_AUDIO_URL,name:'Community News opening'}
   ];
   hostedPlayer.addEventListener('ended',async()=>{
     const currentIndex=hostedTracks.findIndex(track=>track.key===hostedTrack);
