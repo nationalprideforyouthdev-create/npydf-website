@@ -1,0 +1,29 @@
+name: Deploy NPYD Radio Voice Worker
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "radio/voice-worker/**"
+      - ".github/workflows/deploy-radio-voice.yml"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy Worker and upload Fish Audio secret
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: radio/voice-worker
+          command: deploy
+          secrets: |
+            FISH_API_KEY
+        env:
+          FISH_API_KEY: ${{ secrets.FISH_API_KEY }}
