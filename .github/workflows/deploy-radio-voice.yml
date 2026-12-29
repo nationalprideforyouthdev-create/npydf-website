@@ -12,18 +12,31 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: radio/voice-worker
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Deploy Worker and upload Fish Audio secret
-        uses: cloudflare/wrangler-action@v3
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: radio/voice-worker
-          command: deploy
-          secrets: |
-            FISH_API_KEY
+          node-version: "22"
+
+      - name: Install Wrangler
+        run: npm install --no-save wrangler@4
+
+      - name: Deploy Worker
+        run: npx wrangler deploy
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Upload Fish Audio API key securely
+        shell: bash
+        run: printf '%s' "$FISH_API_KEY" | npx wrangler secret put FISH_API_KEY
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           FISH_API_KEY: ${{ secrets.FISH_API_KEY }}
