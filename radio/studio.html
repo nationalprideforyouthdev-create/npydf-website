@@ -219,7 +219,7 @@ if(tab==='autodj'){
  p.innerHTML='<h3>AutoDJ management</h3><p class="muted">Configure future broadcast automation and build local playlists from audio files saved on this device.</p><div class="status">Local playback preview is available on this device only. No audio is being broadcast or sent to listeners.</div><div class="field"><label><input id="autodj-enabled" type="checkbox" '+(auto.enabled?'checked':'')+'> Enable AutoDJ when the broadcast engine is connected</label></div><div class="field"><label>Track rotation</label><select id="autodj-rotation"><option value="random" '+(auto.rotation==='random'?'selected':'')+'>Random rotation</option><option value="sequential" '+(auto.rotation==='sequential'?'selected':'')+'>Sequential rotation</option></select></div><div class="field"><label><input id="autodj-repeat" type="checkbox" '+(auto.repeat!==false?'checked':'')+'> Repeat playlist after the last track</label></div><div class="field"><label>Crossfade duration (seconds)</label><select id="autodj-crossfade">'+[0,2,3,5,8,10].map(n=>'<option value="'+n+'" '+(Number(auto.crossfade)===n?'selected':'')+'>'+n+' seconds</option>').join('')+'</select></div><button class="btn gold" id="save-autodj">Save AutoDJ settings</button><hr style="border:0;border-top:1px solid var(--line);margin:22px 0"><h3>NPYD hosted starter playlist</h3><p class="muted">Uses the three audio files committed to the NPYD Radio website. This playlist can be previewed from any device with internet access; it is not a live broadcast stream.</p><div class="field"><label>Now playing — NPYD Radio Station ID</label><audio id="hosted-playlist-audio" controls preload="none" src="'+STATION_ID_AUDIO_URL+'" style="display:block;width:100%"></audio></div><button class="btn gold" id="hosted-playlist-next">Play next: Morning Pride opening</button><div class="status" id="hosted-playlist-status">Press Play on the audio player. The playlist advances through Station ID, Morning Pride, Mid-Morning Inspiration and Youth Voice, then repeats.</div><hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><h3>Build a playlist from audio uploaded to this device</h3><div class="field"><label>Playlist name</label><input id="local-playlist-name" placeholder="e.g. NPYD Morning Rotation"></div><div id="local-track-choices"></div><button class="btn" id="save-local-playlist">Save device playlist</button><div id="local-playlist-feedback" class="muted"></div><h4>Device playlists</h4><div id="local-playlist-list"></div><div id="local-player" class="metric" style="margin-top:14px"><b style="font-size:16px">Local playlist player</b><p class="muted">Choose Play on a saved playlist to preview it here.</p><audio id="local-play-audio" controls style="width:100%"></audio><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" id="local-prev">Previous</button><button class="btn" id="local-next">Next</button><span id="local-now-playing" class="muted"></span></div></div><hr style="border:0;border-top:1px solid var(--line);margin:22px 0"><h3>Cloud playlist drafts</h3><p class="muted">Cloud drafts contain text track labels only; they are separate from local audio files.</p><div class="field"><label>Track titles (one per line)</label><textarea id="playlist-tracks" rows="3" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:9px" placeholder="Morning inspiration&#10;Community announcements"></textarea></div><button class="btn" id="save-playlist">Save cloud playlist draft</button><div id="playlist-list"></div>';
  p.innerHTML+='<hr style="border:0;border-top:1px solid var(--line);margin:22px 0"><h3>Schedule monitor · Now and next</h3><p class="muted">Uses the saved weekly schedule and this device’s local time. This monitor does not start a live broadcast.</p><div class="grid"><div class="metric"><span class="muted">ON NOW</span><b id="autodj-now" style="font-size:17px">Checking schedule…</b><span id="autodj-now-time" class="muted"></span></div><div class="metric"><span class="muted">UP NEXT</span><b id="autodj-next" style="font-size:17px">Checking schedule…</b><span id="autodj-next-time" class="muted"></span></div></div><div class="muted" id="autodj-clock-note"></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="btn gold" id="autodj-alert-enable" type="button">Enable programme alerts</button><span class="muted" id="autodj-alert-status">Alerts work while this studio page remains open. Allow notifications when your browser asks.</span></div>';
  if(autodjScheduleTimer)clearInterval(autodjScheduleTimer);
- let scheduleAlertsEnabled=false,lastScheduleAlertKey=null;
+ let scheduleAlertsEnabled=false,lastScheduleAlertKey=null,scheduleNotificationRegistration=null;
  const renderScheduleMonitor=()=>{
   const now=new Date(),days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],today=days[now.getDay()],minute=now.getHours()*60+now.getMinutes();
   const valid=schedule.filter(x=>x.status!=='cancelled'&&x.start&&x.end&&x.end>x.start);
@@ -236,17 +236,25 @@ if(tab==='autodj'){
   const alertKey=current?today+'|'+current.start+'|'+current.title:null;
   if(lastScheduleAlertKey===null){lastScheduleAlertKey=alertKey;}
   else if(scheduleAlertsEnabled&&alertKey&&alertKey!==lastScheduleAlertKey&&'Notification'in window&&Notification.permission==='granted'){
-   try{new Notification('NPYD Radio · Programme starting',{body:current.title+' begins now ('+current.start+'–'+current.end+'). Presenter: '+(current.presenter||'Unassigned')+'.'});}catch(e){}
+   try{if(scheduleNotificationRegistration){scheduleNotificationRegistration.showNotification('NPYD Radio · Programme starting',{body:current.title+' begins now ('+current.start+'–'+current.end+'). Presenter: '+(current.presenter||'Unassigned')+'.',icon:'./radio-icon.svg',tag:'npyd-'+alertKey});}else if(!('serviceWorker'in navigator)){new Notification('NPYD Radio · Programme starting',{body:current.title+' begins now ('+current.start+'–'+current.end+').'});}}catch(e){$('autodj-alert-status').textContent='Alert could not be displayed: '+e.message;}
    lastScheduleAlertKey=alertKey;
   }else if(alertKey!==lastScheduleAlertKey){lastScheduleAlertKey=alertKey;}
  };
  $('autodj-alert-enable').onclick=async()=>{
-  const status=$('autodj-alert-status');
-  if(!('Notification'in window)){status.textContent='This browser does not support desktop notifications.';return;}
-  try{const permission=Notification.permission==='default'?await Notification.requestPermission():Notification.permission;
-   if(permission==='granted'){scheduleAlertsEnabled=true;$('autodj-alert-enable').textContent='Programme alerts enabled';status.textContent='Alerts are enabled while this studio page remains open.';}
-   else{status.textContent='Notifications were not allowed. Enable them in your browser site settings.';}
-  }catch(e){status.textContent='Could not enable notifications: '+e.message;}
+  const status=$('autodj-alert-status'),button=$('autodj-alert-enable');
+  button.disabled=true;status.textContent='Requesting notification permission…';
+  try{
+   if(!('Notification'in window)){status.textContent='Notifications are not supported by this browser. Try Chrome and allow notifications for this site.';return;}
+   const permission=Notification.permission==='default'?await Notification.requestPermission():Notification.permission;
+   if(permission!=='granted'){status.textContent='Permission is '+permission+'. Open Android Settings → Apps → Chrome → Notifications, and allow notifications for this site.';return;}
+   if('serviceWorker'in navigator){
+    await navigator.serviceWorker.register('./sw.js');
+    scheduleNotificationRegistration=await navigator.serviceWorker.ready;
+   }
+   scheduleAlertsEnabled=true;button.textContent='Programme alerts enabled';
+   status.textContent='Alerts enabled. Keep this studio page open; notifications will appear when the next scheduled programme starts.';
+  }catch(e){status.textContent='Could not enable alerts: '+e.message;}
+  finally{button.disabled=false;}
  };
  renderScheduleMonitor();autodjScheduleTimer=setInterval(renderScheduleMonitor,60000);
 
