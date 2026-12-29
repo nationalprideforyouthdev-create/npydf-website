@@ -75,23 +75,46 @@ export default {
         payload.reference_id = input.reference_id.trim();
       }
 
-      const audioResponse = await fetch("https://api.fish.audio/v1/tts", {
-        method: "POST",
-        headers: {
-          "Authorization": "Bearer " + env.FISH_API_KEY,
-          "Content-Type": "application/json",
-          "model": "s3-pro-free",
-          "Accept": "audio/mpeg"
-        },
-        body: JSON.stringify(payload)
-      });
-      if (!audioResponse.ok) {
-        const details = await audioResponse.text();
-        return reply({ error: "Fish Audio generation failed.", details: details.slice(0, 400) },
-          audioResponse.status, origin);
+      // Bound the upstream request AND full audio download so the browser receives
+      // a useful server error instead of waiting until its own four-minute timeout.
+      const fishController = new AbortController();
+      const fishTimeout = setTimeout(() => fishController.abort(), 180000);
+      let audioBytes;
+      try {
+        const audioResponse = await fetch("https://api.fish.audio/v1/tts", {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + env.FISH_API_KEY,
+            "Content-Type": "application/json",
+            "model": "s3-pro-free",
+            "Accept": "audio/mpeg"
+          },
+          body: JSON.stringify(payload),
+          signal: fishController.signal
+        });
+        if (!audioResponse.ok) {
+          const details = await audioResponse.text();
+          return reply({ error: "Fish Audio generation failed.", details: details.slice(0, 400) },
+            audioResponse.status, origin);
+        }
+        // Read the complete MP3 before responding; this also catches a stalled audio stream.
+        audioBytes = await audioResponse.arrayBuffer();
+        if (!audioBytes.byteLength) {
+          return reply({ error: "Fish Audio returned an empty MP3 file." }, 502, origin);
+        }
+      } catch (error) {
+        if (error && error.name === "AbortError") {
+          return reply({
+            error: "Fish Audio did not finish generating and transferring the MP3 within 3 minutes.",
+            details: "The request reached the voice server, but Fish Audio timed out. Try a shorter script or retry later."
+          }, 504, origin);
+        }
+        throw error;
+      } finally {
+        clearTimeout(fishTimeout);
       }
 
-      return new Response(audioResponse.body, {
+      return new Response(audioBytes, {
         status: 200,
         headers: {
           "Content-Type": "audio/mpeg",
