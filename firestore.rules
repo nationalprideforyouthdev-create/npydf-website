@@ -79,17 +79,46 @@ service cloud.firestore {
    allow create,update,delete:if false;
   }
   match /radio/{station}/{collectionName}/{recordId}{
-   allow read:if radioStaffActive();
+   function validRadioCollection(){
+    return collectionName in [
+     'media',
+     'programmes',
+     'schedule',
+     'attendance',
+     'autodj',
+     'presenters',
+     'handover'
+    ];
+   }
+
+   allow read:if radioStaffActive() && validRadioCollection();
+
+   // Administrators manage station data. Presenters may submit
+   // their own show handovers and their own present/late check-ins.
    allow create:if radioAdmin()
-    || (radioPresenter() && collectionName=='handover'
-        && request.resource.data.created_by==request.auth.uid
-        && request.resource.data.presenter_name==radioStaffData().display_name)
-    || (radioPresenter() && collectionName=='attendance'
-        && request.resource.data.recorded_by==request.auth.uid
-        && request.resource.data.presenter_name==radioStaffData().display_name
-        && request.resource.data.attendance_status in ['present','late']);
+    || (
+     radioPresenter()
+     && collectionName=='handover'
+     && request.resource.data.created_by==request.auth.uid
+     && request.resource.data.presenter_name==radioStaffData().display_name
+    )
+    || (
+     radioPresenter()
+     && collectionName=='attendance'
+     && request.resource.data.recorded_by==request.auth.uid
+     && request.resource.data.presenter_name==radioStaffData().display_name
+     && request.resource.data.attendance_status in ['present','late']
+    );
+
    allow update:if radioAdmin();
-   allow delete:if radioAdmin();
+   allow delete:if radioAdmin() && validRadioCollection();
+  }
+
+  // Public programme guide: anyone may read published entries.
+  // Only an active Radio administrator may publish or remove entries.
+  match /radio_public_schedule/{recordId}{
+   allow read:if true;
+   allow create,update,delete:if radioAdmin();
   }
 
   match /{document=**}{allow read,write:if false;}
