@@ -68,6 +68,30 @@ service cloud.firestore {
    allow update:if active()&&(ed()||(resource.data.organizer_uid==request.auth.uid&&request.resource.data.organizer_uid==request.auth.uid));
    allow delete:if ed()||(active()&&resource.data.organizer_uid==request.auth.uid);
   }
+  // NPYD Radio Studio access. Radio accounts are provisioned separately in radio_staff/{uid}.
+  function radioStaffExists(){return signedIn() && exists(/databases/$(database)/documents/radio_staff/$(request.auth.uid));}
+  function radioStaffData(){return get(/databases/$(database)/documents/radio_staff/$(request.auth.uid)).data;}
+  function radioStaffActive(){return radioStaffExists() && radioStaffData().active == true && radioStaffData().role in ['administrator','presenter'];}
+  function radioAdmin(){return radioStaffActive() && radioStaffData().role == 'administrator';}
+  function radioPresenter(){return radioStaffActive() && radioStaffData().role == 'presenter';}
+  match /radio_staff/{uid}{
+   allow read:if radioStaffActive() && (request.auth.uid==uid || radioAdmin());
+   allow create,update,delete:if false;
+  }
+  match /radio/{station}/{collectionName}/{recordId}{
+   allow read:if radioStaffActive();
+   allow create:if radioAdmin()
+    || (radioPresenter() && collectionName=='handover'
+        && request.resource.data.created_by==request.auth.uid
+        && request.resource.data.presenter_name==radioStaffData().display_name)
+    || (radioPresenter() && collectionName=='attendance'
+        && request.resource.data.recorded_by==request.auth.uid
+        && request.resource.data.presenter_name==radioStaffData().display_name
+        && request.resource.data.attendance_status in ['present','late']);
+   allow update:if radioAdmin();
+   allow delete:if radioAdmin();
+  }
+
   match /{document=**}{allow read,write:if false;}
  }
 }
