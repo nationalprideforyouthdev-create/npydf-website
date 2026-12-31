@@ -1,9 +1,17 @@
 {
-  "monitor": "NPYD Radio automatic Icecast check",
-  "server_status": "online",
-  "source_status": "disconnected",
+  "monitor": "NPYD Radio SHOUTcast status",
+  "provider": "MyRadioStream Free",
+  "protocol": "SHOUTcast",
+  "automatic_monitoring": "unavailable",
+  "server_status": "not_automatically_verified",
+  "source_status": "not_automatically_verified",
   "audio_status": "not_independently_tested",
-  "server_id": "Icecast 2.4.4",
-  "checked_at": "2026-12-31T14:02:26.661Z",
-  "note": "Source presence indicates an encoder connection. Listener playback is not independently tested."
+  "last_operator_test": {
+    "encoder": "connected",
+    "listener_audio": "playing",
+    "reported_by": "NPYD Radio operator",
+    "note": "User-confirmed test. This is not a continuous status feed."
+  },
+  "checked_at": "2026-12-31T18:52:11.680Z",
+  "note": "The former Icecast monitor has been retired. Verify current encoder connection in BroadcastMySelf and listener playback at https://npydradio.on-air.fm/."
 }
