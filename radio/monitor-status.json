@@ -1,0 +1,9 @@
+{
+  "monitor": "NPYD Radio automatic Icecast check",
+  "server_status": "online",
+  "source_status": "disconnected",
+  "audio_status": "not_independently_tested",
+  "server_id": "Icecast 2.4.4",
+  "checked_at": "2026-12-31T14:02:26.661Z",
+  "note": "Source presence indicates an encoder connection. Listener playback is not independently tested."
+}
