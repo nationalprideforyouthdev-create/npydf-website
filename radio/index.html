@@ -40,17 +40,17 @@
   <div class="live-stat"><span>Live listeners</span><b>Unavailable</b></div>
   <div class="live-stat"><span>Verification</span><b id="dash-overall">NOT VERIFIED</b></div>
  </div>
- <h4 style="font:800 13px Manrope;margin:18px 0 0;color:#f7e4ae">Latest broadcast monitoring report</h4>
- <p class="sub">Automatic Icecast server checks are refreshed by the free monitor every 15 minutes. Source connection is separate from listener playback.</p>
+ <h4 style="font:800 13px Manrope;margin:18px 0 0;color:#f7e4ae">Latest broadcast verification</h4>
+ <p class="sub">Provider protocol: MyRadioStream Free · SHOUTcast. Automatic SHOUTcast source monitoring is not currently available; listener playback must be tested separately.</p>
  <div class="verify-grid" style="margin-top:12px">
-  <div class="verify-item"><label>Automatic Icecast server</label><div class="verify-state" id="auto-server">LOADING…</div></div>
+  <div class="verify-item"><label>Automatic server check</label><div class="verify-state" id="auto-server">LOADING…</div></div>
   <div class="verify-item"><label>Automatic encoder source</label><div class="verify-state" id="auto-source">LOADING…</div></div>
   <div class="verify-item"><label>Listener audio test</label><div class="verify-state" id="auto-audio">NOT TESTED</div></div>
  </div>
  <p class="verify-disclaimer" id="auto-checked">Loading latest automatic monitor report…</p>
  <div class="verify-grid">
   <div class="verify-item"><label>1 · MyRadioStream server</label><div class="verify-state" id="public-server">NOT VERIFIED</div></div>
-  <div class="verify-item"><label>2 · Icecast source connection</label><div class="verify-state" id="public-encoder">NOT VERIFIED</div></div>
+  <div class="verify-item"><label>2 · SHOUTcast source connection</label><div class="verify-state" id="public-encoder">NOT VERIFIED</div></div>
   <div class="verify-item"><label>3 · Stream source activity</label><div class="verify-state" id="public-audio">NOT VERIFIED</div></div>
  </div>
  <p class="verify-disclaimer" id="verify-summary" aria-live="polite">Overall status: NOT VERIFIED. No administrator report has been published yet.</p>
@@ -123,25 +123,14 @@ import { firebaseConfig,isFirebaseConfigured } from "../firebase-config.js";
   const label=allGood?(automatic?'SERVER AND STREAM SOURCE ACTIVE':'ALL THREE ADMIN CHECKS REPORTED OK'):anyBad?'CHECK FAILED — NOT CONFIRMED':'NOT VERIFIED';
   if(overall)overall.textContent=label;
   const stamp=data.updated_at?.toDate?data.updated_at.toDate().toLocaleString():'timestamp unavailable';
-  if(summary)summary.textContent='Overall status: '+label+'. Last checked by '+(data.updated_by_name||'NPYD Radio administrator')+' · '+stamp+'. '+(automatic?'Automatic Icecast server/source check; listener playback is not independently tested.':'Administrator-reported check; automatic monitoring may not yet be deployed.');
+  if(summary)summary.textContent='Overall status: '+label+'. Last checked by '+(data.updated_by_name||'NPYD Radio administrator')+' · '+stamp+'. '+(automatic?'Automatic server/source check; listener playback is not independently tested.':'Administrator-reported check; automatic monitoring may not yet be deployed.');
  }
  const monitorUrl='https://raw.githubusercontent.com/nationalprideforyouthdev-create/npydf-website/main/radio/monitor-status.json';
  async function loadAutomaticMonitor(){
-  try{
-   const response=await fetch(monitorUrl+'?t='+Date.now(),{cache:'no-store'});
-   if(!response.ok)throw new Error('HTTP '+response.status);
-   const report=await response.json();
-   document.getElementById('auto-server').textContent=(report.server_status||'unknown').toUpperCase();
-   document.getElementById('auto-source').textContent=(report.source_status||'unknown').toUpperCase();
-   document.getElementById('auto-audio').textContent='NOT INDEPENDENTLY TESTED';
-   const checked=report.checked_at?new Date(report.checked_at).toLocaleString():'time unavailable';
-   document.getElementById('auto-checked').textContent='Automatic check · '+checked+'. '+(report.note||'Source presence does not independently verify listener playback.');
-  }catch(error){
-   document.getElementById('auto-server').textContent='UNAVAILABLE';
-   document.getElementById('auto-source').textContent='UNAVAILABLE';
-   document.getElementById('auto-audio').textContent='NOT TESTED';
-   document.getElementById('auto-checked').textContent='Automatic monitor report could not be loaded. The manual administrator report below remains separate.';
-  }
+  document.getElementById('auto-server').textContent='NOT AVAILABLE';
+  document.getElementById('auto-source').textContent='NOT AVAILABLE';
+  document.getElementById('auto-audio').textContent='USER TEST: PLAYING';
+  document.getElementById('auto-checked').textContent='MyRadioStream Free uses SHOUTcast. The previous Icecast endpoint is not a valid SHOUTcast monitor. Latest user-confirmed test: BroadcastMySelf CONNECTED and listener audio PLAYING. Repeat the listener test to confirm current playback.';
  }
  loadAutomaticMonitor();
  setInterval(loadAutomaticMonitor,60000);
