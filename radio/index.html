@@ -40,12 +40,12 @@
   <div class="live-stat"><span>Live listeners</span><b>Unavailable</b></div>
   <div class="live-stat"><span>Verification</span><b id="dash-overall">NOT VERIFIED</b></div>
  </div>
- <h4 style="font:800 13px Manrope;margin:18px 0 0;color:#f7e4ae">Latest shared broadcast verification</h4>
- <p class="sub">The latest report published by an authorised NPYD Radio administrator. Status is operator-reported, not automatically detected.</p>
+ <h4 style="font:800 13px Manrope;margin:18px 0 0;color:#f7e4ae">Latest broadcast monitoring report</h4>
+ <p class="sub">Automatic Icecast checks are published every five minutes after the monitor is deployed. The stream-source check is not an independent listener playback test.</p>
  <div class="verify-grid">
   <div class="verify-item"><label>1 · MyRadioStream server</label><div class="verify-state" id="public-server">NOT VERIFIED</div></div>
-  <div class="verify-item"><label>2 · BroadcastMySelf encoder</label><div class="verify-state" id="public-encoder">NOT VERIFIED</div></div>
-  <div class="verify-item"><label>3 · Public listener audio</label><div class="verify-state" id="public-audio">NOT VERIFIED</div></div>
+  <div class="verify-item"><label>2 · Icecast source connection</label><div class="verify-state" id="public-encoder">NOT VERIFIED</div></div>
+  <div class="verify-item"><label>3 · Stream source activity</label><div class="verify-state" id="public-audio">NOT VERIFIED</div></div>
  </div>
  <p class="verify-disclaimer" id="verify-summary" aria-live="polite">Overall status: NOT VERIFIED. No administrator report has been published yet.</p>
  <div class="live-actions"><a href="https://npydradio.on-air.fm/" target="_blank" rel="noopener">OPEN LIVE PLAYER ↗</a><a class="secondary" href="https://myradiostream.com/user/" target="_blank" rel="noopener">PROVIDER DASHBOARD ↗</a><a class="secondary" href="./studio.html">RADIO STUDIO ↗</a></div>
@@ -113,10 +113,11 @@ import { firebaseConfig,isFirebaseConfigured } from "../firebase-config.js";
   document.getElementById('public-audio').textContent=audio;
   const allGood=server==='ONLINE'&&encoder==='CONNECTED'&&audio==='PLAYING';
   const anyBad=server==='OFFLINE'||encoder==='DISCONNECTED'||audio==='NOT-PLAYING';
-  const label=allGood?'ALL THREE CHECKS REPORTED OK':anyBad?'CHECK FAILED — NOT CONFIRMED':'NOT VERIFIED';
+  const automatic=data.updated_by==='system-monitor';
+  const label=allGood?(automatic?'SERVER AND STREAM SOURCE ACTIVE':'ALL THREE ADMIN CHECKS REPORTED OK'):anyBad?'CHECK FAILED — NOT CONFIRMED':'NOT VERIFIED';
   if(overall)overall.textContent=label;
   const stamp=data.updated_at?.toDate?data.updated_at.toDate().toLocaleString():'timestamp unavailable';
-  if(summary)summary.textContent='Overall status: '+label+'. Last reported by '+(data.updated_by_name||'NPYD Radio administrator')+' · '+stamp+'. Operator-reported; not automatic monitoring.';
+  if(summary)summary.textContent='Overall status: '+label+'. Last checked by '+(data.updated_by_name||'NPYD Radio administrator')+' · '+stamp+'. '+(automatic?'Automatic Icecast server/source check; listener playback is not independently tested.':'Administrator-reported check; automatic monitoring may not yet be deployed.');
  }
  if(isFirebaseConfigured){
   try{
