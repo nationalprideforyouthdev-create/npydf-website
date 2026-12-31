@@ -116,6 +116,22 @@ service cloud.firestore {
 
   // Public programme guide: anyone may read published entries.
   // Only an active Radio administrator may publish or remove entries.
+  // Shared public broadcast verification. Anyone may view the latest report;
+  // only an authenticated active Radio administrator may publish it.
+  match /radio_public_status/{recordId}{
+   allow read:if true;
+   allow create,update:if recordId=='current'
+    && radioAdmin()
+    && request.resource.data.keys().hasOnly(['server_status','encoder_status','audio_status','updated_by','updated_by_name','updated_at'])
+    && request.resource.data.server_status in ['online','offline']
+    && request.resource.data.encoder_status in ['connected','disconnected']
+    && request.resource.data.audio_status in ['playing','not-playing']
+    && request.resource.data.updated_by==request.auth.uid
+    && request.resource.data.updated_by_name is string
+    && request.resource.data.updated_at==request.time;
+   allow delete:if false;
+  }
+
   match /radio_public_schedule/{recordId}{
    allow read:if true;
    allow create,update,delete:if radioAdmin();
