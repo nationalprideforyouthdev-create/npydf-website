@@ -322,6 +322,33 @@ if(tab==='live'){
  $('mic-start').onclick=async()=>{try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('Microphone access is unavailable. Open this page over HTTPS in a supported browser.');micStream=await navigator.mediaDevices.getUserMedia({audio:true});const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw new Error('Audio level testing is not supported by this browser.');micContext=new AC();const source=micContext.createMediaStreamSource(micStream),analyser=micContext.createAnalyser();analyser.fftSize=256;source.connect(analyser);const data=new Uint8Array(analyser.frequencyBinCount);$('mic-state').textContent='Microphone permission granted. Speak to test your input level.';$('mic-start').disabled=true;$('mic-stop').disabled=false;const draw=()=>{analyser.getByteTimeDomainData(data);let sum=0;for(const v of data){const n=(v-128)/128;sum+=n*n;}const rms=Math.sqrt(sum/data.length);$('mic-level').style.width=Math.min(100,Math.round(rms*260))+'%';micFrame=requestAnimationFrame(draw);};draw();}catch(e){stopMic();$('mic-state').textContent='Microphone test unavailable: '+e.message;}};
  $('mic-stop').onclick=()=>{stopMic();$('mic-state').textContent='Microphone test stopped. No audio was transmitted.';};
  $('mark-prepared').onclick=()=>{const checks=['check-programme','check-audio','check-network','check-handover'];const complete=checks.every(id=>$(id).checked);if(!$('live-programme').value.trim()){alert('Enter the programme name first.');return;}if(!complete){$('prepared-state').textContent='Complete all four checklist items before marking the show prepared.';return;}$('prepared-state').textContent='Show marked PREPARED in this browser. This does not start a broadcast.';};
+ const isRadioAdmin=staff.role==='administrator';
+ const verificationHtml='<hr style="border:0;border-top:1px solid var(--line);margin:22px 0"><h3>Shared broadcast verification</h3><p class="muted">Only Radio administrators can publish the latest operator-checked status to the public NPYD Radio dashboard. Confirm each item in its actual app before saving. This is a manual report, not automatic provider monitoring.</p><div class="grid"><div class="field"><label>MyRadioStream server</label><select id="shared-server"><option value="unverified">Not checked</option><option value="online">ONLINE</option><option value="offline">OFFLINE</option></select></div><div class="field"><label>BroadcastMySelf encoder</label><select id="shared-encoder"><option value="unverified">Not checked</option><option value="connected">CONNECTED</option><option value="disconnected">DISCONNECTED</option></select></div><div class="field"><label>Public listener audio</label><select id="shared-audio"><option value="unverified">Not checked</option><option value="playing">PLAYING</option><option value="not-playing">NOT PLAYING</option></select></div></div><button class="btn gold" id="publish-shared-status" '+(isRadioAdmin?'':'disabled')+'>Publish verified status to public dashboard</button><div class="status" id="shared-status-feedback">'+(isRadioAdmin?'Loading latest shared status…':'Read-only: administrator access is required to publish station verification.')+'</div><p class="muted">The published record includes the administrator account name and server timestamp. Do not enter stream passwords here.</p>';
+ p.insertAdjacentHTML('beforeend',verificationHtml);
+ if(isRadioAdmin){
+  try{
+   const sharedSnap=await getDoc(doc(db,'radio_public_status','current'));
+   if(sharedSnap.exists()){
+    const v=sharedSnap.data();
+    $('shared-server').value=v.server_status||'unverified';
+    $('shared-encoder').value=v.encoder_status||'unverified';
+    $('shared-audio').value=v.audio_status||'unverified';
+    const stamp=v.updated_at?.toDate?v.updated_at.toDate().toLocaleString():'timestamp unavailable';
+    $('shared-status-feedback').textContent='Last published by '+(v.updated_by_name||'Radio administrator')+' · '+stamp+'.';
+   }else $('shared-status-feedback').textContent='No shared verification has been published yet.';
+  }catch(e){$('shared-status-feedback').textContent='Could not load shared status: '+e.message;}
+  $('publish-shared-status').onclick=async()=>{
+   const server_status=$('shared-server').value,encoder_status=$('shared-encoder').value,audio_status=$('shared-audio').value;
+   if([server_status,encoder_status,audio_status].some(v=>v==='unverified')){$('shared-status-feedback').textContent='Check all three items before publishing.';return;}
+   const btn=$('publish-shared-status');btn.disabled=true;btn.textContent='Publishing…';
+   try{
+    await setDoc(doc(db,'radio_public_status','current'),{server_status,encoder_status,audio_status,updated_by:user.uid,updated_by_name:staff.display_name||user.email,updated_at:serverTimestamp()});
+    const label=server_status==='online'&&encoder_status==='connected'&&audio_status==='playing'?'ALL THREE CHECKS REPORTED OK':'CHECK FAILED — NOT CONFIRMED';
+    $('shared-status-feedback').textContent='Published successfully: '+label+'. The public dashboard will display this report.';
+   }catch(e){$('shared-status-feedback').textContent='Publish failed: '+e.message;}
+   finally{btn.disabled=false;btn.textContent='Publish verified status to public dashboard';}
+  };
+ }
 }
 
 if(tab==='newsroom'){
