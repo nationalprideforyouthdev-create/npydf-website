@@ -1,90 +1,18 @@
-name: NPYD Radio Icecast monitor
+name: NPYD Radio legacy Icecast monitor
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "*/15 * * * *"
 
 permissions:
-  contents: write
-
-concurrency:
-  group: npyd-radio-monitor
-  cancel-in-progress: true
+  contents: read
 
 jobs:
-  check-stream:
+  retired:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-        with:
-          ref: main
-
-      - name: Check Icecast status endpoint
-        env:
-          STATUS_URL: http://s23.myradiostream.com:21428/status-json.xsl
+      - name: Explain retired monitor
         run: |
-          node <<'NODE'
-          const fs = require('fs');
-          const url = process.env.STATUS_URL;
-          const controller = new AbortController();
-          const timeout = setTimeout(() => controller.abort(), 12000);
-
-          (async () => {
-            let result;
-            try {
-              const response = await fetch(url, {
-                signal: controller.signal,
-                headers: { 'user-agent': 'NPYD-Radio-Monitor/1.0' }
-              });
-              if (!response.ok) throw new Error('HTTP ' + response.status);
-              const data = await response.json();
-              const stats = data && data.icestats;
-              if (!stats || !stats.server_id) throw new Error('Invalid Icecast status response');
-
-              const source = stats.source;
-              const hasSource = Array.isArray(source) ? source.length > 0 : Boolean(source);
-              result = {
-                monitor: 'NPYD Radio automatic Icecast check',
-                server_status: 'online',
-                source_status: hasSource ? 'connected' : 'disconnected',
-                audio_status: 'not_independently_tested',
-                server_id: stats.server_id,
-                checked_at: new Date().toISOString(),
-                note: 'Source presence indicates an encoder connection. Listener playback is not independently tested.'
-              };
-            } catch (error) {
-              result = {
-                monitor: 'NPYD Radio automatic Icecast check',
-                server_status: 'offline_or_unreachable',
-                source_status: 'unknown',
-                audio_status: 'not_independently_tested',
-                checked_at: new Date().toISOString(),
-                error: String(error && error.message ? error.message : error),
-                note: 'The monitor could not validate the Icecast status endpoint.'
-              };
-            } finally {
-              clearTimeout(timeout);
-            }
-
-            fs.mkdirSync('radio', { recursive: true });
-            fs.writeFileSync('radio/monitor-status.json', JSON.stringify(result, null, 2) + '\n');
-            console.log(JSON.stringify(result, null, 2));
-          })().catch(error => {
-            console.error(error);
-            process.exitCode = 1;
-          });
-          NODE
-
-      - name: Publish public status file
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add radio/monitor-status.json
-          if git diff --cached --quiet; then
-            echo "Status has not changed; no commit required."
-            exit 0
-          fi
-          git commit -m "Update NPYD Radio monitor status"
-          git push origin HEAD:main
+          echo "This legacy Icecast monitor is retired."
+          echo "NPYD Radio uses MyRadioStream Free SHOUTcast."
+          echo "Do not use the Icecast status-json.xsl endpoint to report SHOUTcast source status."
+          echo "Verify encoder connection in BroadcastMySelf and listener audio in the public player."
