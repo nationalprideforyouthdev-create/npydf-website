@@ -40,14 +40,14 @@
   <div class="live-stat"><span>Live listeners</span><b>Unavailable</b></div>
   <div class="live-stat"><span>Verification</span><b id="dash-overall">NOT VERIFIED</b></div>
  </div>
- <h4 style="font:800 13px Manrope;margin:18px 0 0;color:#f7e4ae">Manual broadcast verification</h4>
- <p class="sub">An authorised operator can report the latest checks below. These selections are not automatic provider readings.</p>
+ <h4 style="font:800 13px Manrope;margin:18px 0 0;color:#f7e4ae">Latest shared broadcast verification</h4>
+ <p class="sub">The latest report published by an authorised NPYD Radio administrator. Status is operator-reported, not automatically detected.</p>
  <div class="verify-grid">
-  <div class="verify-item"><label for="verify-server">1 · MyRadioStream server</label><select id="verify-server"><option value="unverified">Not checked</option><option value="online">ONLINE — confirmed in provider dashboard</option><option value="offline">OFFLINE — confirmed in provider dashboard</option></select><div class="verify-state" id="verify-server-state">Awaiting manual confirmation.</div></div>
-  <div class="verify-item"><label for="verify-encoder">2 · BroadcastMySelf encoder</label><select id="verify-encoder"><option value="unverified">Not checked</option><option value="connected">CONNECTED — confirmed in encoder app</option><option value="disconnected">DISCONNECTED — confirmed in encoder app</option></select><div class="verify-state" id="verify-encoder-state">Awaiting manual confirmation.</div></div>
-  <div class="verify-item"><label for="verify-audio">3 · Public listener audio</label><select id="verify-audio"><option value="unverified">Not checked</option><option value="playing">PLAYING — audio heard by operator</option><option value="not-playing">NOT PLAYING — audio not heard</option></select><div class="verify-state" id="verify-audio-state">Awaiting manual confirmation.</div></div>
+  <div class="verify-item"><label>1 · MyRadioStream server</label><div class="verify-state" id="public-server">NOT VERIFIED</div></div>
+  <div class="verify-item"><label>2 · BroadcastMySelf encoder</label><div class="verify-state" id="public-encoder">NOT VERIFIED</div></div>
+  <div class="verify-item"><label>3 · Public listener audio</label><div class="verify-state" id="public-audio">NOT VERIFIED</div></div>
  </div>
- <p class="verify-disclaimer" id="verify-summary" aria-live="polite">Overall status: NOT VERIFIED. Select each result only after checking the relevant app or player. These reports are temporary in this browser and are not saved to Firestore or shared with other visitors.</p>
+ <p class="verify-disclaimer" id="verify-summary" aria-live="polite">Overall status: NOT VERIFIED. No administrator report has been published yet.</p>
  <div class="live-actions"><a href="https://npydradio.on-air.fm/" target="_blank" rel="noopener">OPEN LIVE PLAYER ↗</a><a class="secondary" href="https://myradiostream.com/user/" target="_blank" rel="noopener">PROVIDER DASHBOARD ↗</a><a class="secondary" href="./studio.html">RADIO STUDIO ↗</a></div>
  <p class="live-note" id="dash-note">Listener counts remain unavailable while the provider statistics feed returns invalid XML. Programme schedule is an indicative guide and does not prove that a programme is on air. Never enter or share the stream password on this dashboard.</p>
 </div>
@@ -80,7 +80,10 @@
 </section>
 </main>
 <footer class="footer"><strong>NPYD RADIO</strong><br>Your Voice. Your Community. Your Future.<br><small>National Pride for Youth Development · Chipata, Zambia</small></footer>
-<script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getFirestore,doc,onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { firebaseConfig,isFirebaseConfigured } from "../firebase-config.js";
 (function(){
  const schedule=[
   {days:[1,2,3,4,5],start:'06:00',end:'09:00',name:'Morning Pride'},
@@ -99,24 +102,31 @@
  const current=schedule.find(x=>x.days.includes(day)&&minutes>=toMin(x.start)&&minutes<toMin(x.end));
  const el=document.getElementById('dash-programme');
  if(el)el.textContent=current?current.name:'No scheduled programme';
- const controls=[
-  {id:'verify-server',state:'verify-server-state',values:{unverified:'Awaiting manual confirmation.',online:'Operator reports ONLINE.',offline:'Operator reports OFFLINE.'}},
-  {id:'verify-encoder',state:'verify-encoder-state',values:{unverified:'Awaiting manual confirmation.',connected:'Operator reports CONNECTED.',disconnected:'Operator reports DISCONNECTED.'}},
-  {id:'verify-audio',state:'verify-audio-state',values:{unverified:'Awaiting manual confirmation.',playing:'Operator reports audio PLAYING.', 'not-playing':'Operator reports audio NOT PLAYING.'}}
- ];
  const summary=document.getElementById('verify-summary'),overall=document.getElementById('dash-overall');
- function updateVerification(){
-  const values=controls.map(x=>document.getElementById(x.id).value);
-  controls.forEach(x=>{document.getElementById(x.state).textContent=x.values[document.getElementById(x.id).value];});
-  const allChecked=values.every(v=>v!=='unverified');
-  const allGood=values[0]==='online'&&values[1]==='connected'&&values[2]==='playing';
-  const anyBad=values.includes('offline')||values.includes('disconnected')||values.includes('not-playing');
+ const labelFor=(value,yes,no)=>value===yes?yes.toUpperCase():value===no?no.toUpperCase():'NOT VERIFIED';
+ function showStatus(data){
+  const server=labelFor(data.server_status,'online','offline');
+  const encoder=labelFor(data.encoder_status,'connected','disconnected');
+  const audio=labelFor(data.audio_status,'playing','not-playing');
+  document.getElementById('public-server').textContent=server;
+  document.getElementById('public-encoder').textContent=encoder;
+  document.getElementById('public-audio').textContent=audio;
+  const allGood=server==='ONLINE'&&encoder==='CONNECTED'&&audio==='PLAYING';
+  const anyBad=server==='OFFLINE'||encoder==='DISCONNECTED'||audio==='NOT-PLAYING';
   const label=allGood?'ALL THREE CHECKS REPORTED OK':anyBad?'CHECK FAILED — NOT CONFIRMED':'NOT VERIFIED';
-  if(overall)overall.textContent=allChecked?label:'NOT VERIFIED';
-  if(summary)summary.textContent='Overall status: '+(allChecked?label:'NOT VERIFIED')+'. These are operator-entered reports, not automatic readings. They are temporary in this browser and are not saved to Firestore or shared with other visitors.';
+  if(overall)overall.textContent=label;
+  const stamp=data.updated_at?.toDate?data.updated_at.toDate().toLocaleString():'timestamp unavailable';
+  if(summary)summary.textContent='Overall status: '+label+'. Last reported by '+(data.updated_by_name||'NPYD Radio administrator')+' · '+stamp+'. Operator-reported; not automatic monitoring.';
  }
- controls.forEach(x=>document.getElementById(x.id).addEventListener('change',updateVerification));
- updateVerification();
+ if(isFirebaseConfigured){
+  try{
+   const app=initializeApp(firebaseConfig),db=getFirestore(app);
+   onSnapshot(doc(db,'radio_public_status','current'),snap=>{
+    if(snap.exists())showStatus(snap.data());
+    else {['public-server','public-encoder','public-audio'].forEach(id=>document.getElementById(id).textContent='NOT VERIFIED');if(overall)overall.textContent='NOT VERIFIED';if(summary)summary.textContent='Overall status: NOT VERIFIED. No administrator report has been published yet.';}
+   },error=>{if(summary)summary.textContent='Shared status is temporarily unavailable. '+error.message;});
+  }catch(e){if(summary)summary.textContent='Shared status could not be loaded: '+e.message;}
+ }else if(summary){summary.textContent='Shared status unavailable because the station database is not configured.';}
 })();
 </script>
 </body>
