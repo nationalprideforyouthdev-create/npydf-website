@@ -1,17 +1,19 @@
-# NPYD Radio browser-to-SHOUTcast relay
-# Render terminates HTTPS/WSS; Liquidsoap receives the proxied WebSocket.
-port = int_of_string(environment.get(default="10000", "PORT"))
-webcast_password = environment.get(default="CHANGE_THIS_IN_RENDER", "WEBCAST_PASSWORD")
+# NPYD Radio browser-to-SHOUTcast relay for Hostless.
+# The Node gateway exposes HTTPS/WSS on PORT and proxies /mount to this local Harbor input.
+
+settings.harbor.bind_addrs := ["127.0.0.1"]
+
+webcast_password = environment.get(default="", "WEBCAST_PASSWORD")
 shoutcast_password = environment.get(default="", "SHOUTCAST_SOURCE_PASSWORD")
 
 live = input.harbor(
   "mount",
-  port=port,
+  port=8081,
   user="source",
   password=webcast_password
 )
 
-# Keep the SHOUTcast source connected with silence when the browser is not live.
+# Keep the station source alive when the browser presenter disconnects.
 radio = mksafe(live)
 
 output.shoutcast(
