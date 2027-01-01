@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: npyd-radio-relay
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./radio/relay/Dockerfile
+    dockerContext: .
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: WEBCAST_PASSWORD
+        sync: false
+      - key: SHOUTCAST_SOURCE_PASSWORD
+        sync: false
