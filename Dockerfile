@@ -14,6 +14,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 COPY radio/relay/server.liq /app/server.liq
 COPY radio/relay/proxy.js /app/proxy.js
-ENV PORT=10000
-EXPOSE 10000
+ENV PORT=8000
+EXPOSE 8000
 CMD ["node", "/app/proxy.js"]
