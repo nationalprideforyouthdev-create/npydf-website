@@ -100,21 +100,21 @@ const server = http.createServer(async (req, res) => {
 
 server.on("upgrade", (req, client, head) => {
   if (req.url.split("?")[0] !== "/mount") {
-    client.end("HTTP/1.1 404 Not Found\\r\\nConnection: close\\r\\n\\r\\n");
+    client.end("HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n");
     return;
   }
   const upstream = net.connect(LIQUIDSOAP_PORT, "127.0.0.1");
   upstream.once("connect", () => {
     const headers = { ...req.headers, host: "127.0.0.1:" + LIQUIDSOAP_PORT };
-    let request = req.method + " " + req.url + " HTTP/" + req.httpVersion + "\\r\\n";
+    let request = req.method + " " + req.url + " HTTP/" + req.httpVersion + "\r\n";
     for (const [name, value] of Object.entries(headers)) {
       if (Array.isArray(value)) {
-        for (const item of value) request += name + ": " + item + "\\r\\n";
+        for (const item of value) request += name + ": " + item + "\r\n";
       } else if (value !== undefined) {
-        request += name + ": " + value + "\\r\\n";
+        request += name + ": " + value + "\r\n";
       }
     }
-    upstream.write(request + "\\r\\n");
+    upstream.write(request + "\r\n");
     if (head && head.length) upstream.write(head);
     client.pipe(upstream);
     upstream.pipe(client);
